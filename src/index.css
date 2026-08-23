@@ -1,1 +1,163 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Unbounded", "IBM Plex Sans", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-space-950: #05070f;
+  --color-space-900: #070b17;
+  --color-space-800: #0a1122;
+  --color-space-700: #101a33;
+  --color-mist-100: #e8edfb;
+  --color-mist-300: #b9c4e2;
+  --color-mist-500: #7e8cb3;
+  --color-ion-300: #7ce7f9;
+  --color-ion-400: #3fd3ec;
+  --color-solar-300: #ffd27a;
+  --color-solar-400: #ffb057;
+  --color-solar-500: #ff9838;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--color-space-950);
+  color: var(--color-mist-100);
+  overflow: hidden;
+}
+
+::selection {
+  background: rgba(63, 211, 236, 0.35);
+  color: #fff;
+}
+
+/* ---------- display helpers ---------- */
+
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.3px rgba(190, 205, 235, 0.62);
+}
+
+/* ---------- entrance / state animations ---------- */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(28px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(48px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ping-dot {
+  0%   { transform: scale(1); opacity: 0.9; }
+  70%  { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.anim-rise   { animation: rise 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.anim-card   { animation: sheet-up 0.4s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.anim-bar    { transform-origin: left; animation: bar-grow 0.7s cubic-bezier(0.25, 0.9, 0.3, 1) both; }
+
+@media (min-width: 768px) {
+  .anim-card { animation: panel-in 0.4s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+}
+
+.ping-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ping-dot 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* ---------- speed slider ---------- */
+
+input[type="range"].speed-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+  --fill: 56%;
+}
+input[type="range"].speed-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-ion-400) var(--fill),
+    rgba(148, 163, 214, 0.22) var(--fill)
+  );
+}
+input[type="range"].speed-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-ion-400) var(--fill),
+    rgba(148, 163, 214, 0.22) var(--fill)
+  );
+}
+input[type="range"].speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #eaf6ff;
+  border: 3px solid #0a1122;
+  box-shadow: 0 0 0 1px rgba(124, 231, 249, 0.7), 0 0 12px rgba(63, 211, 236, 0.55);
+  transition: transform 0.15s ease;
+}
+input[type="range"].speed-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+input[type="range"].speed-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #eaf6ff;
+  border: 3px solid #0a1122;
+  box-shadow: 0 0 0 1px rgba(124, 231, 249, 0.7), 0 0 12px rgba(63, 211, 236, 0.55);
+}
+
+/* ---------- scrollbar ---------- */
+
+.nice-scroll::-webkit-scrollbar { width: 6px; }
+.nice-scroll::-webkit-scrollbar-track { background: transparent; }
+.nice-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 214, 0.25);
+  border-radius: 999px;
+}
+.nice-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 214, 0.45); }
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
