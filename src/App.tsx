@@ -4,6 +4,7 @@ import InfoPanel from "./components/InfoPanel";
 import BodyRail from "./components/BodyRail";
 import ControlsBar from "./components/ControlsBar";
 import MoonCalendar from "./components/MoonCalendar";
+import Almanac from "./components/Almanac";
 import { findBody } from "./data/bodies";
 import type { SolarSystem } from "./three/SolarSystem";
 
@@ -31,6 +32,7 @@ export default function App() {
   const [days, setDays] = useState(0);
   const [labelsOn, setLabelsOn] = useState(true);
   const [orbitsOn, setOrbitsOn] = useState(true);
+  const [almanacOpen, setAlmanacOpen] = useState(false);
   const [resetToken, setResetToken] = useState(0);
   const mgrRef = useRef<SolarSystem | null>(null);
 
@@ -55,7 +57,13 @@ export default function App() {
         e.preventDefault();
         setPlaying((v) => !v);
       } else if (e.key === "Escape") {
-        setSelectedId(null);
+        setAlmanacOpen((open) => {
+          if (open) return false;
+          setSelectedId(null);
+          return open;
+        });
+      } else if (e.key.toLowerCase() === "a") {
+        setAlmanacOpen((v) => !v);
       } else if (e.key.toLowerCase() === "o") {
         setOrbitsOn((v) => !v);
       } else if (e.key.toLowerCase() === "l") {
@@ -110,19 +118,41 @@ export default function App() {
           </p>
         </div>
 
-        <div className="anim-rise hidden items-center gap-2 [animation-delay:0.2s] md:flex">
-          {[
-            ["DRAG", "orbit camera"],
-            ["SCROLL", "zoom"],
-            ["CLICK", "inspect world"],
-          ].map(([k, v]) => (
-            <span
-              key={k}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-space-800/70 px-2.5 py-[3px] font-mono text-[9.5px] tracking-[0.14em] text-mist-300 backdrop-blur-sm"
+        <div className="flex flex-col items-end gap-2">
+          <div className="anim-rise hidden items-center gap-2 [animation-delay:0.2s] md:flex">
+            {[
+              ["DRAG", "orbit camera"],
+              ["SCROLL", "zoom"],
+              ["CLICK", "inspect world"],
+            ].map(([k, v]) => (
+              <span
+                key={k}
+                className="flex items-center gap-1.5 rounded-full border border-white/10 bg-space-800/70 px-2.5 py-[3px] font-mono text-[9.5px] tracking-[0.14em] text-mist-300 backdrop-blur-sm"
+              >
+                <span className="text-ion-300">{k}</span> {v}
+              </span>
+            ))}
+          </div>
+          <button
+            onClick={() => setAlmanacOpen(true)}
+            title="Open the celestial almanac of 2026"
+            className="anim-rise pointer-events-auto group flex items-center gap-2 rounded-md border border-solar-400/35 bg-solar-400/8 px-3 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-solar-300 backdrop-blur-sm transition-all duration-200 [animation-delay:0.28s] hover:border-solar-400/70 hover:bg-solar-400/15 hover:shadow-[0_0_20px_rgba(255,176,87,0.28)]"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className="transition-transform duration-500 group-hover:rotate-90"
             >
-              <span className="text-ion-300">{k}</span> {v}
-            </span>
-          ))}
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v4.5l3 2" />
+            </svg>
+            <span className="hidden sm:inline">Almanac '26</span>
+          </button>
         </div>
       </header>
 
@@ -156,6 +186,9 @@ export default function App() {
         onToggleOrbits={() => setOrbitsOn((v) => !v)}
         onResetView={handleResetView}
       />
+
+      {/* celestial almanac */}
+      {almanacOpen && <Almanac onClose={() => setAlmanacOpen(false)} />}
     </div>
   );
 }
