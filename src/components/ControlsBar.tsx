@@ -1,155 +1,166 @@
 import { formatClock } from "../data/bodies";
 
+const SPEED_PRESETS = [0.5, 1, 2, 5, 10];
+const SLIDER_MIN = -1; // 10^-1 = 0.1 days/s
+const SLIDER_MAX = 2; // 10^2 = 100 days/s
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
 interface Props {
   playing: boolean;
   daysPerSecond: number;
-  elapsedDays: number;
   labelsOn: boolean;
+  orbitsOn: boolean;
+  elapsedDays: number;
   onTogglePlay: () => void;
+  onSpeedChange: (v: number) => void;
   onReset: () => void;
-  onSpeed: (dps: number) => void;
   onToggleLabels: () => void;
+  onToggleOrbits: () => void;
+  onResetView: () => void;
 }
 
-const BASE = 10; // 1× = 10 simulated days per real second
-const CHIPS = [0.5, 1, 2, 5, 10];
-
-// logarithmic slider mapping: v ∈ [0,100] → dps ∈ [0.5, 100]
-const vToDps = (v: number) => 0.5 * Math.pow(200, v / 100);
-const dpsToV = (dps: number) => (100 * Math.log(dps / 0.5)) / Math.log(200);
-
-function IconPlay() {
+function IconBtn({
+  label,
+  onClick,
+  children,
+  active,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  active?: boolean;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 translate-x-[1px]" fill="currentColor" aria-hidden>
-      <path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z" />
-    </svg>
-  );
-}
-function IconPause() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-      <rect x="6" y="5" width="4" height="14" rx="1.2" />
-      <rect x="14" y="5" width="4" height="14" rx="1.2" />
-    </svg>
-  );
-}
-function IconReset() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3 12a9 9 0 1 0 3-6.7" />
-      <path d="M3 4v5h5" />
-    </svg>
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`flex h-8 w-8 items-center justify-center rounded-md border transition-all duration-200 ${
+        active
+          ? "border-ion-400/50 bg-ion-400/10 text-ion-300"
+          : "border-white/10 text-mist-300 hover:border-white/25 hover:text-white"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
 export default function ControlsBar({
   playing,
   daysPerSecond,
-  elapsedDays,
   labelsOn,
+  orbitsOn,
+  elapsedDays,
   onTogglePlay,
+  onSpeedChange,
   onReset,
-  onSpeed,
   onToggleLabels,
+  onToggleOrbits,
+  onResetView,
 }: Props) {
-  const v = dpsToV(daysPerSecond);
-  const activeChip = CHIPS.find((m) => Math.abs(m * BASE - daysPerSecond) < 0.01);
-  const speedText =
-    daysPerSecond < 10
-      ? daysPerSecond.toFixed(1).replace(/\.0$/, "")
-      : Math.round(daysPerSecond).toString();
+  const sliderVal = clamp(Math.log10(daysPerSecond), SLIDER_MIN, SLIDER_MAX);
+  const fill = ((sliderVal - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3">
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl border border-white/10 bg-space-800/85 px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.55)] backdrop-blur-md md:rounded-full md:px-5">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-4">
+      <div className="anim-rise pointer-events-auto flex w-full max-w-[880px] flex-wrap items-center gap-x-5 gap-y-2.5 rounded-lg border border-white/10 bg-space-900/85 px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [animation-delay:0.15s] md:flex-nowrap md:px-5">
         {/* transport */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={onTogglePlay}
             aria-label={playing ? "Pause simulation" : "Play simulation"}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-ion-400 text-space-900 shadow-[0_0_22px_rgba(63,211,236,0.45)] transition-all duration-200 hover:scale-105 hover:bg-ion-300 active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-ion-400 text-space-950 shadow-[0_0_24px_rgba(63,211,236,0.45)] transition-all duration-200 hover:bg-ion-300 hover:shadow-[0_0_32px_rgba(63,211,236,0.65)] active:scale-95"
           >
-            {playing ? <IconPause /> : <IconPlay />}
+            {playing ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.5v13a1 1 0 0 0 1.52.86l10.3-6.5a1 1 0 0 0 0-1.72L9.52 4.64A1 1 0 0 0 8 5.5z" />
+              </svg>
+            )}
           </button>
-          <button
-            onClick={onReset}
-            aria-label="Reset simulation clock"
-            title="Reset clock"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 text-mist-300 transition-all duration-200 hover:rotate-[-40deg] hover:border-white/25 hover:text-white active:scale-90"
-          >
-            <IconReset />
-          </button>
+          <IconBtn label="Reset elapsed time" onClick={onReset}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7" />
+              <path d="M3 4v5h5" />
+            </svg>
+          </IconBtn>
+          <IconBtn label="Reset camera view" onClick={onResetView}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </IconBtn>
         </div>
 
-        <span className="hidden h-7 w-px bg-white/10 sm:block" />
-
         {/* speed */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1" role="group" aria-label="Speed presets">
-            {CHIPS.map((m) => (
-              <button
-                key={m}
-                onClick={() => onSpeed(m * BASE)}
-                className={`rounded-full px-2.5 py-1 font-mono text-[11px] transition-all duration-150 ${
-                  activeChip === m
-                    ? "bg-mist-100 font-semibold text-space-900"
-                    : "text-mist-300 hover:bg-white/8 hover:text-white"
-                }`}
-              >
-                {m}×
-              </button>
-            ))}
+        <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-mist-500">
+              Warp Speed
+            </span>
+            <span className="font-mono text-[11px] text-ion-300">
+              {daysPerSecond < 1 ? daysPerSecond.toFixed(1) : Math.round(daysPerSecond)} d/s
+            </span>
           </div>
-          <div className="w-28 sm:w-40">
+          <div className="flex items-center gap-2.5">
+            <div className="flex gap-1">
+              {SPEED_PRESETS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => onSpeedChange(s)}
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10.5px] transition-all duration-150 ${
+                    Math.abs(daysPerSecond - s) < 0.01
+                      ? "bg-ion-400/15 text-ion-300 shadow-[inset_0_0_0_1px_rgba(63,211,236,0.4)]"
+                      : "text-mist-500 hover:bg-white/5 hover:text-mist-100"
+                  }`}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
             <input
               type="range"
-              className="speed-slider"
-              min={0}
-              max={100}
-              step={0.5}
-              value={v}
-              style={{ ["--fill" as string]: `${v}%` }}
-              onChange={(e) => onSpeed(Math.round(vToDps(Number(e.target.value)) * 10) / 10)}
-              aria-label="Simulation speed"
+              className="speed-slider flex-1"
+              style={{ ["--fill" as string]: `${fill}%` }}
+              min={SLIDER_MIN}
+              max={SLIDER_MAX}
+              step={0.01}
+              value={sliderVal}
+              onChange={(e) => onSpeedChange(Math.round(Math.pow(10, parseFloat(e.target.value)) * 10) / 10)}
+              aria-label="Simulation speed in days per second"
             />
           </div>
-          <span className="w-[74px] font-mono text-[11px] text-ion-300">
-            ≈{speedText} d/s
+        </div>
+
+        {/* clock */}
+        <div className="flex flex-col items-start leading-tight md:items-end">
+          <span className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-mist-500">
+            Mission Clock
+          </span>
+          <span className="font-mono text-[15px] text-mist-100 tabular-nums">
+            T+ {formatClock(elapsedDays)}
           </span>
         </div>
 
-        <span className="hidden h-7 w-px bg-white/10 sm:block" />
-
-        {/* clock + labels */}
-        <div className="flex items-center gap-4">
-          <div className="leading-tight">
-            <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-mist-500">
-              Elapsed
-            </div>
-            <div className="font-mono text-[13px] font-medium text-solar-300 tabular-nums">
-              T+ {formatClock(elapsedDays)}
-            </div>
-          </div>
-          <button
-            onClick={onToggleLabels}
-            aria-pressed={labelsOn}
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-all duration-150 ${
-              labelsOn
-                ? "border-ion-400/50 bg-ion-400/10 text-ion-300"
-                : "border-white/12 text-mist-500 hover:text-mist-300"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                labelsOn ? "bg-ion-300 shadow-[0_0_6px_rgba(124,231,249,0.9)]" : "bg-mist-500"
-              }`}
-            />
-            Labels
-          </button>
-        </div>
-
-        <div className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-mist-500 lg:block">
-          space&nbsp;pause&nbsp;·&nbsp;esc&nbsp;close
+        {/* toggles */}
+        <div className="flex items-center gap-1.5">
+          <IconBtn label={labelsOn ? "Hide labels" : "Show labels"} onClick={onToggleLabels} active={labelsOn}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.6 13.4 12 4.8A2 2 0 0 0 10.6 4H5a1 1 0 0 0-1 1v5.6c0 .5.2 1 .6 1.4l8.6 8.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z" />
+              <circle cx="7.5" cy="7.5" r="0.5" fill="currentColor" />
+            </svg>
+          </IconBtn>
+          <IconBtn label={orbitsOn ? "Hide orbit paths" : "Show orbit paths"} onClick={onToggleOrbits} active={orbitsOn}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+              <ellipse cx="12" cy="12" rx="9" ry="4.6" />
+            </svg>
+          </IconBtn>
         </div>
       </div>
     </div>

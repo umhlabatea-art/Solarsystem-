@@ -1,114 +1,132 @@
-import { useCallback, useEffect, useState } from "react";
-import SolarCanvas from "./components/SolarCanvas";
-import ControlsBar from "./components/ControlsBar";
+import { useCallback, useEffect, useRef, useState } from "react";
+import SolarScene from "./components/SolarScene";
 import InfoPanel from "./components/InfoPanel";
 import BodyRail from "./components/BodyRail";
-import { findBody, formatClock, PLANETS } from "./data/bodies";
+import ControlsBar from "./components/ControlsBar";
+import MoonCalendar from "./components/MoonCalendar";
+import { findBody } from "./data/bodies";
+import type { SolarSystem } from "./three/SolarSystem";
 
-const prefersReduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function usePrefersReducedMotion(): boolean {
+  const [prm, setPrm] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fn = () => setPrm(mq.matches);
+    mq.addEventListener("change", fn);
+    return () => mq.removeEventListener("change", fn);
+  }, []);
+  return prm;
+}
 
 export default function App() {
-  const [playing, setPlaying] = useState(() => !prefersReduced());
+  const reducedMotion = usePrefersReducedMotion();
+  const [playing, setPlaying] = useState<boolean>(() => !reducedMotion);
   const [daysPerSecond, setDaysPerSecond] = useState(10);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [days, setDays] = useState(0);
   const [labelsOn, setLabelsOn] = useState(true);
-  const [elapsedDays, setElapsedDays] = useState(0);
+  const [orbitsOn, setOrbitsOn] = useState(true);
   const [resetToken, setResetToken] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(prefersReduced);
+  const mgrRef = useRef<SolarSystem | null>(null);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReducedMotion(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+  const handleManager = useCallback((m: SolarSystem | null) => {
+    mgrRef.current = m;
   }, []);
+  const handleSelect = useCallback((id: string | null) => setSelectedId(id), []);
+  const handleHover = useCallback((id: string | null) => setHoveredId(id), []);
+  const handleDays = useCallback((d: number) => setDays(d), []);
+  const handleJump = useCallback((d: number) => {
+    setDays(d);
+    mgrRef.current?.setDays(d);
+  }, []);
+  const handleResetView = useCallback(() => setSelectedId(null), []);
 
-  /* keyboard: space = play/pause, esc = close panel */
+  /* keyboard shortcuts */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const typing =
-        t instanceof HTMLInputElement ||
-        t instanceof HTMLTextAreaElement ||
-        t instanceof HTMLButtonElement;
-      if (e.code === "Space" && !typing) {
+      const t = e.target as HTMLElement | null;
+      if (t && ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(t.tagName)) return;
+      if (e.code === "Space") {
         e.preventDefault();
-        setPlaying((p) => !p);
+        setPlaying((v) => !v);
+      } else if (e.key === "Escape") {
+        setSelectedId(null);
+      } else if (e.key.toLowerCase() === "o") {
+        setOrbitsOn((v) => !v);
+      } else if (e.key.toLowerCase() === "l") {
+        setLabelsOn((v) => !v);
       }
-      if (e.key === "Escape") setSelectedId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const handleTick = useCallback((days: number) => setElapsedDays(days), []);
-  const selected = findBody(selectedId);
+  const body = findBody(selectedId);
+  const statusLabel = playing ? "RUNNING" : "PAUSED";
+  const statusColor = playing ? "#34d399" : "#fbbf24";
 
   return (
-    <div className="relative h-full w-full select-none overflow-hidden bg-space-950 font-body text-mist-100">
-      <SolarCanvas
+    <div className="relative h-full w-full select-none overflow-hidden bg-space-950 text-mist-100">
+      {/* 3D scene */}
+      <SolarScene
         playing={playing}
         daysPerSecond={daysPerSecond}
         selectedId={selectedId}
-        hoveredId={hoveredId}
         labelsOn={labelsOn}
+        orbitsOn={orbitsOn}
         reducedMotion={reducedMotion}
         resetToken={resetToken}
-        onSelect={setSelectedId}
-        onHover={setHoveredId}
-        onTick={handleTick}
+        onSelect={handleSelect}
+        onHover={handleHover}
+        onDays={handleDays}
+        onManager={handleManager}
       />
 
-      {/* ---------- header ---------- */}
-      <header className="pointer-events-none absolute left-5 top-5 z-10 max-w-[min(78vw,460px)] md:left-7 md:top-6">
-        <div className="anim-rise flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.3em] text-ion-300">
-          <span className="relative flex h-1.5 w-1.5">
-            <span className={`ping-dot relative inline-flex h-1.5 w-1.5 rounded-full bg-ion-300 ${playing ? "" : "opacity-40"}`} style={{ animationPlayState: playing ? "running" : "paused" }} />
-          </span>
-          Live orrery · scale compressed
+      {/* header */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-5 pt-4 md:px-7 md:pt-5">
+        <div>
+          <h1 className="anim-rise font-display text-[clamp(1.25rem,3vw,2.1rem)] font-bold uppercase leading-[1.04] tracking-tight text-white">
+            Solar
+            <span className="text-outline"> System</span>
+          </h1>
+          <div className="anim-rise mt-1.5 flex flex-wrap items-center gap-2 [animation-delay:0.08s]">
+            <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-space-800/70 px-2.5 py-[3px] font-mono text-[9.5px] uppercase tracking-[0.18em] text-mist-300 backdrop-blur-sm">
+              <span className="relative inline-block h-1.5 w-1.5 rounded-full" style={{ color: statusColor, background: statusColor }}>
+                <span className="ping-dot absolute inset-0 rounded-full" />
+              </span>
+              {statusLabel}
+            </span>
+            <span className="rounded-full border border-white/10 bg-space-800/70 px-2.5 py-[3px] font-mono text-[9.5px] uppercase tracking-[0.18em] text-mist-300 backdrop-blur-sm">
+              3D Orrery · 8 Planets
+            </span>
+          </div>
+          <p className="anim-rise mt-2 hidden max-w-[300px] font-mono text-[10px] leading-relaxed text-mist-500 [animation-delay:0.16s] md:block">
+            True relative orbital periods · sizes &amp; distances compressed for visibility
+          </p>
         </div>
-        <h1
-          className="anim-rise mt-2.5 font-display text-[30px] font-black leading-[1.02] tracking-tight text-white md:text-[46px]"
-          style={{ animationDelay: "0.08s" }}
-        >
-          SOLAR
-          <br />
-          <span className="text-outline">SYSTEM</span>
-        </h1>
-        <p
-          className="anim-rise mt-3 hidden text-[13px] leading-relaxed text-mist-300 sm:block"
-          style={{ animationDelay: "0.16s" }}
-        >
-          Eight worlds in motion around one star.{" "}
-          <span className="text-mist-100">Click any planet — or the Sun —</span>{" "}
-          to pull up its telemetry.
-        </p>
+
+        <div className="anim-rise hidden items-center gap-2 [animation-delay:0.2s] md:flex">
+          {[
+            ["DRAG", "orbit camera"],
+            ["SCROLL", "zoom"],
+            ["CLICK", "inspect world"],
+          ].map(([k, v]) => (
+            <span
+              key={k}
+              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-space-800/70 px-2.5 py-[3px] font-mono text-[9.5px] tracking-[0.14em] text-mist-300 backdrop-blur-sm"
+            >
+              <span className="text-ion-300">{k}</span> {v}
+            </span>
+          ))}
+        </div>
       </header>
 
-      {/* ---------- sim clock ---------- */}
-      <div className="anim-rise pointer-events-none absolute right-5 top-5 z-10 text-right md:right-7 md:top-6" style={{ animationDelay: "0.2s" }}>
-        <div className="font-mono text-[9px] uppercase tracking-[0.26em] text-mist-500">
-          Sim clock
-        </div>
-        <div className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-solar-300 md:text-xl">
-          T+ {formatClock(elapsedDays)}
-        </div>
-        <div
-          className={`mt-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] ${
-            playing
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-              : "border-amber-400/30 bg-amber-400/10 text-amber-300"
-          }`}
-        >
-          <span className={`h-1 w-1 rounded-full ${playing ? "bg-emerald-300" : "bg-amber-300"}`} />
-          {playing ? "running" : "paused"}
-        </div>
-      </div>
-
-      {/* ---------- body navigator ---------- */}
+      {/* body rail */}
       <BodyRail
         selectedId={selectedId}
         hoveredId={hoveredId}
@@ -116,25 +134,28 @@ export default function App() {
         onHover={setHoveredId}
       />
 
-      {/* ---------- telemetry panel ---------- */}
-      <InfoPanel body={selected} onClose={() => setSelectedId(null)} />
+      {/* lunar cycle calendar */}
+      <MoonCalendar days={days} onJump={handleJump} />
 
-      {/* ---------- transport controls ---------- */}
+      {/* data panel */}
+      {body && (
+        <InfoPanel body={body} onClose={() => setSelectedId(null)} onNavigate={setSelectedId} />
+      )}
+
+      {/* transport controls */}
       <ControlsBar
         playing={playing}
         daysPerSecond={daysPerSecond}
-        elapsedDays={elapsedDays}
         labelsOn={labelsOn}
-        onTogglePlay={() => setPlaying((p) => !p)}
+        orbitsOn={orbitsOn}
+        elapsedDays={days}
+        onTogglePlay={() => setPlaying((v) => !v)}
+        onSpeedChange={setDaysPerSecond}
         onReset={() => setResetToken((t) => t + 1)}
-        onSpeed={setDaysPerSecond}
-        onToggleLabels={() => setLabelsOn((l) => !l)}
+        onToggleLabels={() => setLabelsOn((v) => !v)}
+        onToggleOrbits={() => setOrbitsOn((v) => !v)}
+        onResetView={handleResetView}
       />
-
-      {/* planet count footnote */}
-      <div className="pointer-events-none absolute bottom-4 left-5 z-10 hidden font-mono text-[9px] uppercase tracking-[0.24em] text-mist-500 md:block">
-        {PLANETS.length} planets · 1 star · {reducedMotion ? "static mode" : "real periods"}
-      </div>
     </div>
   );
 }

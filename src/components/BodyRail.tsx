@@ -10,10 +10,10 @@ interface Props {
 export default function BodyRail({ selectedId, hoveredId, onSelect, onHover }: Props) {
   return (
     <>
-      {/* desktop: vertical rail on the left edge */}
+      {/* desktop: slim dot ladder on the left edge */}
       <nav
         aria-label="Celestial bodies"
-        className="pointer-events-auto absolute left-4 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-0.5 md:flex"
+        className="pointer-events-auto absolute left-4 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-center gap-1.5 md:flex"
       >
         {ALL_BODIES.map((b, i) => {
           const active = selectedId === b.id;
@@ -24,31 +24,30 @@ export default function BodyRail({ selectedId, hoveredId, onSelect, onHover }: P
               onClick={() => onSelect(b.id)}
               onMouseEnter={() => onHover(b.id)}
               onMouseLeave={() => onHover(null)}
-              className={`anim-rise group flex w-[168px] items-center gap-2.5 rounded-lg border px-3 py-[7px] text-left transition-all duration-200 ${
+              aria-label={b.name}
+              className={`anim-rise group relative flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
                 active
-                  ? "border-white/20 bg-white/8"
+                  ? "border-white/25 bg-white/8"
                   : hovered
-                    ? "border-white/10 bg-white/5"
-                    : "border-transparent hover:bg-white/4"
+                    ? "border-white/15 bg-white/5"
+                    : "border-transparent hover:border-white/12 hover:bg-white/4"
               }`}
-              style={{ animationDelay: `${0.05 * i + 0.2}s` }}
+              style={{ animationDelay: `${0.04 * i + 0.2}s` }}
             >
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125"
+                className="rounded-full transition-transform duration-200 group-hover:scale-125"
                 style={{
+                  width: b.kind === "star" ? 13 : 9,
+                  height: b.kind === "star" ? 13 : 9,
                   background: b.color,
-                  boxShadow: active || hovered ? `0 0 10px ${b.color}` : `0 0 5px ${b.color}88`,
+                  boxShadow: active || hovered ? `0 0 12px ${b.color}` : `0 0 6px ${b.color}88`,
                 }}
               />
-              <span
-                className={`flex-1 text-[12.5px] font-medium tracking-wide transition-colors ${
-                  active ? "text-white" : "text-mist-300 group-hover:text-white"
-                }`}
-              >
-                {b.name}
-              </span>
-              <span className="font-mono text-[9.5px] text-mist-500">
-                {b.kind === "star" ? "STAR" : `${b.distanceAU.toFixed(2)} AU`}
+              <span className="pointer-events-none absolute left-10 top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-md border border-white/10 bg-space-900/95 px-2.5 py-1 opacity-0 shadow-lg backdrop-blur-sm transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 -translate-x-1">
+                <span className="text-[11.5px] font-medium text-white">{b.name}</span>
+                <span className="font-mono text-[9px] text-mist-500">
+                  {b.kind === "star" ? "STAR" : `${b.distanceAU.toFixed(2)} AU`}
+                </span>
               </span>
             </button>
           );
