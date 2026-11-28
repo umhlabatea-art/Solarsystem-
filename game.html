@@ -1,52 +1,61 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="software" data-buttons="solid" data-radius="soft">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Solstice Odyssey — Solar System Explorer Game</title>
-<meta name="description" content="A dopamine-filled educational game: explore the Solar System, master the December Solstice, dodge asteroids and collect stardust in stunning 4K 3D."/>
+<meta name="page-type" content="software"/>
+<meta name="site-kind" content="gaming"/>
+<title>Solstice Odyssey — Solar system exploration game</title>
+<meta name="description" content="Explore the Solar System, answer quiz questions, collect stardust and master the December Solstice. A 3D exploration game for the browser."/>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#e8c07a;--gold2:#f5d99a;--cyan:#7dd3fc;--bg:#030712;--pink:#f9a8d4}
-*{scrollbar-width:thin;scrollbar-color:rgba(232,192,122,.35) transparent}
-::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:rgba(232,192,122,.3);border-radius:99px}
-body{font-family:'Inter',sans-serif;background:var(--bg);overflow:hidden}
-.font-display{font-family:'Cinzel',serif}
+/* Design system — neutral interface, one accent, flat panels, one button style */
+:root{
+  --ink:#f2f0eb; --muted:#a8a49c; --bg:#0b0b0c;
+  --panel:#131315; --panel2:#1a1a1d; --line:#26262b;
+  --accent:#ff6b1a; --accent-ink:#1c0d00;
+  --ok:#4ade80; --bad:#f87171; --info:#7dd3fc;
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3a3a40 transparent}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#3a3a40;border-radius:99px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+.font-display{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .font-grotesk{font-family:'Space Grotesk',sans-serif}
-.glass{background:rgba(8,12,28,.78);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09)}
-.glass-light{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08)}
-.gold-text{background:linear-gradient(135deg,#f5d99a 0%,#e8c07a 45%,#b8934a 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.btn-gold{background:linear-gradient(135deg,#e8c07a,#c9a45c);color:#1a1206;font-weight:600;transition:.25s}
-.btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(232,192,122,.35)}
-.btn-ghost{border:1px solid rgba(255,255,255,.15);transition:.2s}
-.btn-ghost:hover,.btn-ghost.active{background:rgba(232,192,122,.15);border-color:rgba(232,192,122,.5);color:var(--gold2)}
-.chip{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.glass-light{background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.gold-text{color:var(--ink)}
+.btn-gold{background:var(--accent);color:var(--accent-ink);font-weight:600;border:1px solid var(--accent);transition:transform .15s ease,filter .15s ease}
+.btn-gold:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn-gold:active{transform:translateY(0) scale(.98)}
+.btn-ghost{border:1px solid var(--line);background:transparent;color:var(--ink);transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.btn-ghost:hover{background:rgba(255,255,255,.05);transform:translateY(-1px)}
+.btn-ghost:active{transform:translateY(0) scale(.98)}
+.btn-ghost.active{border-color:var(--accent);color:var(--accent)}
+.chip{font-size:13px;font-weight:500;color:var(--muted)}
 .label-pin{position:absolute;transform:translate(-50%,-130%);pointer-events:none;white-space:nowrap;transition:opacity .3s}
-.label-pin .dot{width:7px;height:7px;border-radius:50%;margin:4px auto 0;box-shadow:0 0 10px currentColor}
-.label-pin .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(3,7,18,.85);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
-@keyframes pulseGlow{0%,100%{opacity:.6}50%{opacity:1}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,-2px)}}
-@keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
-.fade-up{animation:fadeUp .6s ease both}
-.pop-in{animation:popIn .45s ease both}
-.shake{animation:shake .35s ease}
-.warp-btn{transition:.2s;cursor:pointer}
-.warp-btn:hover{background:rgba(255,255,255,.07);transform:translateX(3px)}
-.warp-btn.visited{border-color:rgba(74,222,128,.35)!important}
-.mission-done{border-color:rgba(74,222,128,.4)!important;background:rgba(74,222,128,.06)!important}
-input[type=range]{-webkit-appearance:none;height:4px;border-radius:99px;background:rgba(255,255,255,.15);outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid #fff3;box-shadow:0 0 12px rgba(232,192,122,.6)}
-.progress-bar{height:6px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--cyan));transition:width .5s ease}
-.quiz-opt{transition:.2s;cursor:pointer}
-.quiz-opt:hover{border-color:rgba(232,192,122,.5);background:rgba(232,192,122,.06)}
-.quiz-opt.correct{border-color:#4ade80!important;background:rgba(74,222,128,.12)!important}
-.quiz-opt.wrong{border-color:#f87171!important;background:rgba(248,113,113,.12)!important}
-.badge-pop{animation:popIn .5s ease both}
+.label-pin .dot{width:6px;height:6px;border-radius:50%;margin:4px auto 0}
+.label-pin .tag{font-size:12px;font-weight:500;padding:3px 8px;border-radius:6px;background:#131315;border:1px solid var(--line)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.fade-up{animation:fadeUp .5s ease both}
+.pop-in{animation:popIn .3s ease both}
+.shake{animation:none}
+.warp-btn{transition:transform .15s ease,background .15s ease;cursor:pointer}
+.warp-btn:hover{background:rgba(255,255,255,.05);transform:translateY(-1px)}
+.warp-btn.visited{border-color:rgba(74,222,128,.4)!important}
+.mission-done{border-color:rgba(74,222,128,.45)!important}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:99px;background:#2c2c31;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #0b0b0c}
+.progress-bar{height:6px;background:#2c2c31;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);transition:width .5s ease}
+.quiz-opt{transition:border-color .15s ease,background .15s ease;cursor:pointer}
+.quiz-opt:hover{border-color:var(--accent)}
+.quiz-opt.correct{border-color:var(--ok)!important;background:rgba(74,222,128,.1)!important}
+.quiz-opt.wrong{border-color:var(--bad)!important;background:rgba(248,113,113,.1)!important}
+.badge-pop{animation:popIn .4s ease both}
 #flashRed{transition:opacity .15s}
 @media(max-width:1024px){#leftPanel{display:none}#leftPanel.open{display:flex;position:fixed;inset:auto 12px 96px 12px;z-index:40;max-height:52vh}}
 @media(max-width:640px){#rightPanel{left:12px;right:12px;width:auto!important;top:auto!important;bottom:96px;max-height:40vh}}
@@ -68,55 +77,52 @@ window.addEventListener('load', function(){
 
 <!-- LOAD ERROR -->
 <div id="loadError" class="fixed inset-0 z-[110] bg-[#030712] items-center justify-center p-6" style="display:none">
-  <div class="max-w-md text-center glass rounded-3xl p-8">
+  <div class="max-w-md text-center glass rounded-xl p-8">
     <p class="text-4xl mb-3">🚀</p>
     <h2 class="font-display font-bold text-xl">The game couldn't load</h2>
-    <p class="text-sm text-white/60 mt-3 leading-relaxed">This game loads its 3D engine from the internet. Check your connection and refresh.<br><br>Or run it with a local server: <span class="font-grotesk text-[#e8c07a]">npx serve .</span> then open the address shown.</p>
-    <button onclick="location.reload()" class="btn-gold rounded-full px-6 py-3 text-xs font-grotesk mt-5">↻ Refresh</button>
+    <p class="text-sm text-white/60 mt-3 leading-relaxed">This game loads its 3D engine from the internet. Check your connection and refresh.<br><br>Or run it with a local server: <span class="font-grotesk text-[#ff6b1a]">npx serve .</span> then open the address shown.</p>
+    <button onclick="location.reload()" class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk mt-5">↻ Refresh</button>
   </div>
 </div>
 
 <!-- LOADER -->
-<div id="loader" class="fixed inset-0 z-[100] bg-[#030712] flex flex-col items-center justify-center gap-5">
-  <div class="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center" style="animation:pulseGlow 1.6s infinite">
-    <div class="w-10 h-10 rounded-full" style="background:radial-gradient(circle at 35% 35%,#fff7d6,#e8c07a 45%,#7a5a1a 75%,transparent 76%)"></div>
-  </div>
-  <p class="font-display tracking-[.3em] text-sm text-white/70">LAUNCHING ODYSSEY</p>
+<div id="loader" class="fixed inset-0 z-[100] bg-[#0b0b0c] flex flex-col items-center justify-center gap-5">
+  <p class="font-display font-bold text-lg">Solstice Odyssey</p>
   <div class="w-56 progress-bar"><div id="loadFill" class="progress-fill" style="width:15%"></div></div>
-  <p id="loadText" class="text-xs text-white/40 font-grotesk">Painting planets in 4K…</p>
+  <p id="loadText" class="text-sm text-white/50">Loading the Solar System…</p>
 </div>
 
 <!-- START SCREEN -->
-<div id="startScreen" class="fixed inset-0 z-[90] flex items-center justify-center p-4 overflow-y-auto" style="background:radial-gradient(ellipse at center,rgba(3,7,18,.2),rgba(3,7,18,.9) 78%)">
+<div id="startScreen" class="fixed inset-0 z-[90] flex items-center justify-center p-4 overflow-y-auto" style="background:rgba(11,11,12,.82)">
   <div class="max-w-2xl w-full text-center fade-up py-6">
-    <p class="chip text-[#f9a8d4] font-grotesk mb-3">☀️ December Solstice Season · Southern Summer</p>
-    <h1 class="font-display font-black leading-[.95]" style="font-size:clamp(40px,7.5vw,76px)">SOLSTICE<br><span class="gold-text">ODYSSEY</span></h1>
-    <p class="mt-3 font-grotesk tracking-[.22em] text-white/60 text-xs sm:text-sm">A SOLAR SYSTEM EXPLORATION GAME</p>
-    <p class="mt-5 text-white/70 leading-relaxed text-sm sm:text-base max-w-xl mx-auto">Earth is racing toward its <b class="text-white">December Solstice (21 Dec)</b> — the longest day of the year in the Southern Hemisphere. Pilot your ship across the Solar System: visit every planet, ace the quizzes, collect stardust, survive the asteroid belt, and master the Solstice Lab.</p>
+    <p class="chip mb-3">December solstice season · Southern summer</p>
+    <h1 class="font-display font-bold leading-none" style="font-size:clamp(40px,7.5vw,72px)">Solstice Odyssey</h1>
+    <p class="mt-3 text-white/60 text-sm sm:text-base">A solar system exploration game</p>
+    <p class="mt-5 text-white/70 leading-relaxed text-sm sm:text-base max-w-xl mx-auto">Earth reaches its December solstice on 21 December — the longest day of the year in the Southern Hemisphere. Visit all nine worlds, answer the quizzes, collect stardust, survive the asteroid belt and work through the Solstice Lab.</p>
     <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto text-center">
-      <div class="glass rounded-2xl p-3"><p class="text-xl">🪐</p><p class="text-[11px] text-white/60 mt-1 font-grotesk">9 worlds to explore</p></div>
-      <div class="glass rounded-2xl p-3"><p class="text-xl">🧠</p><p class="text-[11px] text-white/60 mt-1 font-grotesk">27 quiz questions</p></div>
-      <div class="glass rounded-2xl p-3"><p class="text-xl">✨</p><p class="text-[11px] text-white/60 mt-1 font-grotesk">32 stardust to collect</p></div>
-      <div class="glass rounded-2xl p-3"><p class="text-xl">☄️</p><p class="text-[11px] text-white/60 mt-1 font-grotesk">60s asteroid run</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">9</p><p class="text-sm text-white/60 mt-1">worlds to explore</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">27</p><p class="text-sm text-white/60 mt-1">quiz questions</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">32</p><p class="text-sm text-white/60 mt-1">stardust to collect</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">60s</p><p class="text-sm text-white/60 mt-1">asteroid run</p></div>
     </div>
     <!-- CHARACTER SELECT -->
-    <div class="mt-6 max-w-xl mx-auto text-left">
-      <p class="chip text-[#7dd3fc] font-grotesk text-center">Choose Your Being</p>
+    <div class="mt-8 max-w-xl mx-auto text-left">
+      <p class="chip text-center">Choose your being</p>
       <div id="beingCards" class="grid grid-cols-3 gap-2 mt-2"></div>
-      <p class="chip text-[#f9a8d4] font-grotesk text-center mt-4">Choose Your Transmutation Vessel</p>
+      <p class="chip text-center mt-5">Choose your vessel</p>
       <div id="vesselCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2"></div>
-      <p id="loadoutSummary" class="text-center text-[11px] font-grotesk text-white/50 mt-3"></p>
+      <p id="loadoutSummary" class="text-center text-sm text-white/50 mt-3 mono"></p>
     </div>
-    <div class="mt-5 flex flex-wrap justify-center gap-3">
-      <button id="launchBtn" onclick="startGame()" class="btn-gold px-8 py-4 rounded-full text-sm font-grotesk">🚀 &nbsp;Launch Mission</button>
-      <button onclick="startGame(true)" class="btn-ghost px-8 py-4 rounded-full text-sm font-grotesk text-white/80">How to Play</button>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <button id="launchBtn" onclick="startGame()" class="btn-gold px-8 py-3.5 rounded-lg text-sm font-grotesk">Launch mission</button>
+      <button onclick="startGame(true)" class="btn-ghost px-8 py-3.5 rounded-lg text-sm font-grotesk">How to play</button>
     </div>
-    <div id="howTo" class="hidden mt-5 glass rounded-2xl p-4 text-left text-xs text-white/65 leading-relaxed max-w-xl mx-auto">
-      <p><b class="text-white">🖱️ Look around:</b> drag mouse · <b class="text-white">Zoom:</b> scroll wheel · <b class="text-white">Warp:</b> click a planet in the left menu (or click it in 3D)</p>
-      <p class="mt-2"><b class="text-white">✨ Collect stardust:</b> click the glowing orbs near each planet · <b class="text-white">🧠 Quiz:</b> answer 3 questions per world for XP + badges</p>
-      <p class="mt-2"><b class="text-white">☄️ Asteroid Run:</b> steer with <b>W A S D / arrows</b> — dodge rocks, grab stardust, survive 60 seconds · <b class="text-white">☀️ Solstice Lab:</b> slide the date & tilt to discover why December is summer down under</p>
+    <div id="howTo" class="hidden mt-5 glass p-4 text-left text-sm text-white/70 leading-relaxed max-w-xl mx-auto">
+      <p><b class="text-white">Look around:</b> drag the mouse. <b class="text-white">Zoom:</b> scroll wheel. <b class="text-white">Warp:</b> pick a planet in the left menu, or click it in 3D.</p>
+      <p class="mt-2"><b class="text-white">Collect stardust:</b> click the glowing orbs near each planet. <b class="text-white">Quiz:</b> three questions per world, XP and badges for correct answers.</p>
+      <p class="mt-2"><b class="text-white">Asteroid run:</b> steer with WASD or arrow keys, dodge the rocks, survive 60 seconds. <b class="text-white">Solstice Lab:</b> slide the date and tilt to see why December is summer in the Southern Hemisphere.</p>
     </div>
-    <p class="mt-5 text-[11px] text-white/35">Rendered in up to 4K · Progress auto-saves in your browser · Sound on for maximum dopamine 🔊</p>
+    <p class="mt-5 text-sm text-white/40">Rendered in up to 4K. Progress saves in your browser.</p>
   </div>
 </div>
 
@@ -127,105 +133,102 @@ window.addEventListener('load', function(){
 <canvas id="confetti" class="fixed inset-0 z-[70] pointer-events-none"></canvas>
 
 <!-- TOP HUD -->
-<header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-5 py-3" style="background:linear-gradient(to bottom,rgba(3,7,18,.88),transparent)">
+<header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-5" style="background:var(--panel);border-bottom:1px solid var(--line);height:56px">
   <div class="flex items-center gap-2">
-    <button id="menuBtn" class="lg:hidden glass rounded-full w-9 h-9 flex items-center justify-center">☰</button>
-    <div class="hidden sm:block">
-      <p class="font-display font-bold tracking-[.18em] text-sm leading-none">SOLSTICE <span class="gold-text">ODYSSEY</span></p>
-      <p class="text-[9px] tracking-[.22em] text-white/45 font-grotesk mt-1">SOLAR SYSTEM EXPLORER</p>
-    </div>
+    <button id="menuBtn" class="lg:hidden glass w-9 h-9 flex items-center justify-center" aria-label="Open menu">☰</button>
+    <p class="font-display font-bold text-base hidden sm:block">Solstice Odyssey</p>
   </div>
   <div class="flex items-center gap-2 flex-wrap justify-end">
-    <div class="glass rounded-full px-3.5 py-2 flex items-center gap-3 text-[11px] font-grotesk">
-      <span class="hidden md:inline">⭐ <span id="hudLevel" class="text-[#e8c07a] font-bold">Lv 1</span></span>
+    <div class="glass px-3 py-1.5 flex items-center gap-3 text-xs mono">
+      <span class="hidden md:inline">Level <span id="hudLevel" class="font-bold">1</span></span>
       <span class="w-20 sm:w-28 progress-bar"><span id="hudXp" class="progress-fill block" style="width:0%"></span></span>
       <span id="hudXpText" class="text-white/60">0 XP</span>
     </div>
-    <div class="glass rounded-full px-3.5 py-2 text-[11px] font-grotesk">✨ <span id="hudDust" class="text-[#f9a8d4] font-bold">0</span>/32</div>
-    <div class="glass rounded-full px-3.5 py-2 text-[11px] font-grotesk hidden sm:block">🏆 <span id="hudBadges" class="text-[#e8c07a] font-bold">0</span></div>
-    <div class="glass rounded-full px-3 py-2 text-[11px] font-grotesk hidden md:block" id="hudLoadout" title="Your being & vessel">🧑‍🚀 🚀</div>
-    <a href="index.html" class="glass rounded-full px-3 py-2 text-[11px] font-grotesk hover:bg-white/10" title="Open the Milky Way Explorer">🌌 Galaxy</a>
-    <button id="soundBtn" onclick="toggleSound()" class="glass rounded-full w-9 h-9 flex items-center justify-center text-sm" title="Sound on/off">🔊</button>
-    <button onclick="toggleQuality()" id="qualityBtn" class="glass rounded-full px-3 py-2 text-[10px] font-grotesk" title="Toggle render quality">4K ✨</button>
+    <div class="glass px-3 py-1.5 text-xs mono">Stardust <span id="hudDust" class="font-bold">0</span>/32</div>
+    <div class="glass px-3 py-1.5 text-xs mono hidden sm:block">Badges <span id="hudBadges" class="font-bold">0</span></div>
+    <div class="glass px-3 py-1.5 text-xs hidden md:block" id="hudLoadout" title="Your being and vessel">🧑‍🚀 🚀</div>
+    <a href="index.html" class="glass px-3 py-1.5 text-xs hover:bg-white/5" title="Open the Milky Way Explorer">Galaxy</a>
+    <button id="soundBtn" onclick="toggleSound()" class="glass w-9 h-9 flex items-center justify-center text-sm" title="Sound on or off" aria-label="Toggle sound">🔊</button>
+    <button onclick="toggleQuality()" id="qualityBtn" class="glass px-3 py-1.5 text-xs mono" title="Toggle render quality">4K</button>
   </div>
 </header>
 
 <!-- DECEMBER SKY TICKER -->
 <div class="fixed top-[64px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
-  <div class="glass rounded-full px-4 py-1.5 text-[10px] sm:text-[11px] font-grotesk text-white/70 flex items-center gap-3 flex-wrap justify-center pointer-events-auto">
-    <span>☀️ Solstice in <b id="skySolstice" class="text-[#e8c07a]">—</b></span>
+  <div class="glass px-4 py-1.5 text-xs text-white/70 flex items-center gap-3 flex-wrap justify-center pointer-events-auto">
+    <span>Solstice in <b id="skySolstice" class="mono">—</b></span>
     <span class="text-white/20">|</span>
-    <span>☄️ Geminids peak in <b id="skyGeminids" class="text-[#f9a8d4]">—</b></span>
+    <span>Geminids peak in <b id="skyGeminids" class="mono">—</b></span>
     <span class="text-white/20 hidden sm:inline">|</span>
-    <span class="hidden sm:inline">🌍 Sun declination today: <b id="skyDecl" class="text-[#7dd3fc]">—</b></span>
+    <span class="hidden sm:inline">Sun declination today: <b id="skyDecl" class="mono">—</b></span>
   </div>
 </div>
 
 <!-- LEFT PANEL -->
-<aside id="leftPanel" class="fixed left-4 top-[110px] z-20 w-[290px] glass rounded-3xl p-4 flex-col gap-3 hidden lg:flex" style="max-height:calc(100vh - 210px)">
+<aside id="leftPanel" class="fixed left-4 top-[72px] z-20 w-[290px] glass p-4 flex-col gap-3 hidden lg:flex" style="max-height:calc(100vh - 190px)">
   <div>
-    <p class="chip text-[#e8c07a] font-grotesk">Mission Control</p>
-    <p class="font-display font-bold text-lg mt-0.5">Your Quest</p>
+    <p class="chip">Missions</p>
+    <p class="font-display font-bold text-lg mt-0.5">Your quest</p>
   </div>
   <div id="missionList" class="flex flex-col gap-1.5 overflow-y-auto pr-1" style="min-height:0"></div>
   <div class="border-t border-white/10 pt-3">
-    <p class="chip text-white/50 font-grotesk mb-2">Warp To…</p>
+    <p class="chip mb-2">Warp to</p>
     <div id="warpList" class="flex flex-col gap-1 overflow-y-auto pr-1" style="max-height:220px"></div>
   </div>
   <div class="flex gap-2">
-    <button onclick="startAsteroidRun()" class="btn-gold flex-1 rounded-xl py-2.5 text-[11px] font-grotesk">☄️ Asteroid Run</button>
-    <button onclick="openSolsticeLab()" class="btn-ghost flex-1 rounded-xl py-2.5 text-[11px] font-grotesk">☀️ Solstice Lab</button>
+    <button onclick="startAsteroidRun()" class="btn-gold flex-1 rounded-lg py-2.5 text-xs font-grotesk">Asteroid run</button>
+    <button onclick="openSolsticeLab()" class="btn-ghost flex-1 rounded-lg py-2.5 text-xs font-grotesk">Solstice lab</button>
   </div>
   <div class="flex gap-2">
-    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-xl py-2 text-[10px] font-grotesk">🧑 Change Being</button>
-    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-xl py-2 text-[10px] font-grotesk">🚀 Change Vessel</button>
+    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-lg py-2 text-xs font-grotesk">Change being</button>
+    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-lg py-2 text-xs font-grotesk">Change vessel</button>
   </div>
-  <button onclick="resetProgress()" class="text-[10px] text-white/35 hover:text-white/60 font-grotesk">↺ Reset progress</button>
+  <button onclick="resetProgress()" class="text-xs text-white/40 hover:text-white/70 font-grotesk text-left">Reset progress</button>
 </aside>
 
 <!-- RIGHT PANEL -->
-<aside id="rightPanel" class="fixed right-4 top-[110px] z-20 w-[350px] glass rounded-3xl p-5 hidden flex-col gap-3 overflow-y-auto" style="max-height:calc(100vh - 210px)">
+<aside id="rightPanel" class="fixed right-4 top-[110px] z-20 w-[350px] glass rounded-xl p-5 hidden flex-col gap-3 overflow-y-auto" style="max-height:calc(100vh - 210px)">
   <div class="flex items-start justify-between gap-3">
     <div>
-      <p id="infoKicker" class="chip text-[#7dd3fc] font-grotesk">Mission Briefing</p>
+      <p id="infoKicker" class="chip">Mission briefing</p>
       <h2 id="infoTitle" class="font-display font-bold text-2xl leading-tight mt-1">Welcome, Explorer</h2>
-      <p id="infoSub" class="text-xs text-white/50 font-grotesk mt-1">December Solstice Season</p>
+      <p id="infoSub" class="text-sm text-white/50 mt-1">December solstice season</p>
     </div>
-    <button onclick="closeInfo()" class="glass rounded-full w-8 h-8 flex-shrink-0 hover:bg-white/10">✕</button>
+    <button onclick="closeInfo()" class="glass rounded-lg w-8 h-8 flex-shrink-0 hover:bg-white/10">✕</button>
   </div>
   <div id="infoBadge" class="flex flex-wrap gap-1.5"></div>
   <p id="infoBody" class="text-sm text-white/75 leading-relaxed"></p>
   <div id="infoFacts" class="flex flex-col gap-2"></div>
   <div id="infoExtra"></div>
-  <div class="glass-light rounded-2xl p-3.5">
-    <p class="chip text-[#e8c07a] font-grotesk mb-2">💡 Curiosity Spark</p>
-    <p id="infoDidYouKnow" class="text-xs text-white/65 leading-relaxed"></p>
+  <div class="glass-light p-3.5">
+    <p class="chip mb-2">Did you know</p>
+    <p id="infoDidYouKnow" class="text-sm text-white/70 leading-relaxed"></p>
   </div>
   <div id="infoActions" class="flex flex-col gap-2"></div>
 </aside>
 
 <!-- BOTTOM BAR -->
 <div class="fixed bottom-0 inset-x-0 z-20 px-3 sm:px-5 pb-3 sm:pb-4">
-  <div class="glass rounded-3xl px-4 py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 max-w-4xl mx-auto text-[11px] font-grotesk text-white/65">
-    <span>🖱️ Drag to look · Scroll to zoom</span>
+  <div class="glass px-4 py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 max-w-4xl mx-auto text-xs text-white/65">
+    <span>Drag to look · Scroll to zoom</span>
     <span class="hidden sm:inline text-white/20">|</span>
-    <span>✨ Click glowing stardust to collect</span>
+    <span>Click glowing stardust to collect</span>
     <span class="hidden sm:inline text-white/20">|</span>
-    <span>☄️ Asteroid Run: <b class="text-white">WASD</b> to steer</span>
+    <span>Asteroid run: <b class="text-white">WASD</b> to steer</span>
     <span id="asteroidHud" class="hidden items-center gap-3 text-white">
-      <span>⏱️ <b id="runTimer" class="text-[#e8c07a]">60</b>s</span>
-      <span>🛡️ <b id="runLives" class="text-[#7dd3fc]">3</b></span>
-      <button onclick="endAsteroidRun(false)" class="btn-ghost rounded-full px-3 py-1 text-[10px]">Exit Run</button>
+      <span>Time <b id="runTimer" class="mono">60</b>s</span>
+      <span>Shields <b id="runLives" class="mono">3</b></span>
+      <button onclick="endAsteroidRun(false)" class="btn-ghost rounded-lg px-3 py-1 text-xs">Exit run</button>
     </span>
   </div>
 </div>
 
 <!-- QUIZ MODAL -->
-<div id="quizModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4" style="background:rgba(3,7,18,.85);backdrop-filter:blur(8px)">
-  <div class="glass rounded-3xl max-w-lg w-full p-6 sm:p-8 fade-up">
+<div id="quizModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4" style="background:rgba(11,11,12,.85)">
+  <div class="glass max-w-lg w-full p-6 sm:p-8 fade-up">
     <div class="flex items-center justify-between">
-      <div><p class="chip text-[#e8c07a] font-grotesk">Knowledge Check</p><h3 id="quizTitle" class="font-display font-bold text-2xl mt-1">Quiz</h3></div>
-      <button onclick="closeQuiz()" class="glass rounded-full w-9 h-9">✕</button>
+      <div><p class="chip">Quiz</p><h3 id="quizTitle" class="font-display font-bold text-2xl mt-1">Quiz</h3></div>
+      <button onclick="closeQuiz()" class="glass w-9 h-9" aria-label="Close quiz">✕</button>
     </div>
     <div class="progress-bar mt-4"><div id="quizProgress" class="progress-fill" style="width:0%"></div></div>
     <div id="quizBody" class="mt-5"></div>
@@ -233,20 +236,19 @@ window.addEventListener('load', function(){
 </div>
 
 <!-- WIN OVERLAY -->
-<div id="winScreen" class="fixed inset-0 z-[95] hidden items-center justify-center p-4" style="background:rgba(3,7,18,.88);backdrop-filter:blur(6px)">
-  <div class="glass rounded-3xl max-w-lg w-full p-8 text-center fade-up">
-    <p class="text-5xl" style="animation:floaty 3s infinite">🏆</p>
-    <h2 class="font-display font-black text-3xl mt-3">COSMIC <span class="gold-text">EXPLORER</span></h2>
-    <p class="text-sm text-white/65 mt-3 leading-relaxed">You visited every world, mastered the quizzes, survived the asteroid belt and decoded the December Solstice. The cosmos salutes you, Explorer!</p>
+<div id="winScreen" class="fixed inset-0 z-[95] hidden items-center justify-center p-4" style="background:rgba(11,11,12,.88)">
+  <div class="glass max-w-lg w-full p-8 text-center fade-up">
+    <h2 class="font-display font-bold text-3xl mt-1">Cosmic Explorer</h2>
+    <p class="text-sm text-white/65 mt-3 leading-relaxed">You visited every world, answered the quizzes, survived the asteroid belt and decoded the December solstice.</p>
     <div class="grid grid-cols-3 gap-3 mt-6">
-      <div class="glass-light rounded-2xl p-3"><p id="winXp" class="font-display text-xl text-[#e8c07a]">0</p><p class="text-[10px] tracking-widest text-white/50 mt-1">TOTAL XP</p></div>
-      <div class="glass-light rounded-2xl p-3"><p id="winDust" class="font-display text-xl text-[#f9a8d4]">0</p><p class="text-[10px] tracking-widest text-white/50 mt-1">STARDUST</p></div>
-      <div class="glass-light rounded-2xl p-3"><p id="winQuiz" class="font-display text-xl text-[#7dd3fc]">0</p><p class="text-[10px] tracking-widest text-white/50 mt-1">QUIZ SCORE</p></div>
+      <div class="glass-light p-3"><p id="winXp" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Total XP</p></div>
+      <div class="glass-light p-3"><p id="winDust" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Stardust</p></div>
+      <div class="glass-light p-3"><p id="winQuiz" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Quiz score</p></div>
     </div>
     <div id="winBadges" class="flex flex-wrap justify-center gap-2 mt-5"></div>
     <div class="flex gap-2 justify-center mt-6">
-      <button onclick="keepExploring()" class="btn-gold rounded-full px-6 py-3 text-xs font-grotesk">Keep Exploring</button>
-      <button onclick="resetProgress(); document.getElementById('winScreen').style.display='none';" class="btn-ghost rounded-full px-6 py-3 text-xs font-grotesk">Play Again</button>
+      <button onclick="keepExploring()" class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk">Keep exploring</button>
+      <button onclick="resetProgress(); document.getElementById('winScreen').style.display='none';" class="btn-ghost rounded-lg px-6 py-3 text-xs font-grotesk">Play again</button>
     </div>
   </div>
 </div>
@@ -288,7 +290,7 @@ load();
 window.resetProgress=function(){ var b=state.being, v=state.vessel; state={ xp:0, dust:0, quizCorrect:0, visited:{}, quizzesDone:{}, badges:{}, asteroidDone:false, solsticeDone:false, sound:soundOn, being:b, vessel:v }; save(); refreshHUD(); renderMissions(); renderWarp(); resetDust(); showWelcome(); sfx('click'); };
 function levelFor(xp){ var th=[0,100,250,450,700]; var lv=1; for(var i=0;i<th.length;i++) if(xp>=th[i]) lv=i+1; return lv; }
 function xpProgress(xp){ var th=[0,100,250,450,700,1000]; var lv=levelFor(xp); var cur=th[lv-1], nxt=th[lv]||th[th.length-1]; return {lv:lv, pct:Math.min(100,Math.round((xp-cur)/(nxt-cur)*100))}; }
-function addXP(n){ var before=levelFor(state.xp); state.xp+=n; var after=levelFor(state.xp); save(); refreshHUD(); if(after>before){ burst(innerWidth/2, innerHeight/3); sfx('win'); toast('⭐ LEVEL UP! You are now Level '+after); } checkWin(); }
+function addXP(n){ var before=levelFor(state.xp); state.xp+=n; var after=levelFor(state.xp); save(); refreshHUD(); if(after>before){ burst(innerWidth/2, innerHeight/3); sfx('win'); toast('Level up — you are now level '+after); } checkWin(); }
 function addBadge(id,name,icon){ if(state.badges[id]) return; state.badges[id]={name:name,icon:icon}; save(); refreshHUD(); burst(innerWidth/2, innerHeight/2.5); toast(icon+' Badge earned: '+name); }
 function refreshHUD(){
   var p=xpProgress(state.xp);
@@ -386,13 +388,13 @@ function renderLoadout(){
   var bc=document.getElementById('beingCards'), vc=document.getElementById('vesselCards');
   if(!bc||!vc) return;
   bc.innerHTML=Object.keys(BEINGS).map(function(k){ var b=BEINGS[k], sel=state.being===k;
-    return '<button onclick="selectBeing(\''+k+'\')" class="glass-light rounded-2xl p-3 text-center transition '+(sel?'!border-[#e8c07a] !bg-[#e8c07a]/10':'hover:bg-white/10')+'">'+
+    return '<button onclick="selectBeing(\''+k+'\')" class="glass-light rounded-lg p-3 text-center transition '+(sel?'!border-[#ff6b1a] !bg-[#ff6b1a]/10':'hover:bg-white/10')+'">'+
       '<p class="text-2xl">'+b.icon+'</p><p class="text-xs font-bold mt-1">'+b.name+'</p><p class="text-[10px] text-white/50 font-grotesk">'+b.title+'</p>'+
-      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+b.desc+'</p>'+(sel?'<p class="text-[10px] text-[#e8c07a] font-bold mt-1">✓ SELECTED</p>':'')+'</button>'; }).join('');
+      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+b.desc+'</p>'+(sel?'<p class="text-[10px] text-[#ff6b1a] font-bold mt-1">✓ Selected</p>':'')+'</button>'; }).join('');
   vc.innerHTML=Object.keys(VESSELS).map(function(k){ var v=VESSELS[k], sel=state.vessel===k;
-    return '<button onclick="selectVessel(\''+k+'\')" class="glass-light rounded-2xl p-3 text-center transition '+(sel?'!border-[#f9a8d4] !bg-[#f9a8d4]/10':'hover:bg-white/10')+'">'+
+    return '<button onclick="selectVessel(\''+k+'\')" class="glass-light rounded-lg p-3 text-center transition '+(sel?'!border-[#ff6b1a] !bg-[#ff6b1a]/10':'hover:bg-white/10')+'">'+
       '<p class="text-2xl">'+v.icon+'</p><p class="text-xs font-bold mt-1">'+v.name+'</p><p class="text-[10px] text-white/50 font-grotesk">'+v.title+'</p>'+
-      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+v.desc+'</p>'+(sel?'<p class="text-[10px] text-[#f9a8d4] font-bold mt-1">✓ SELECTED</p>':'')+'</button>'; }).join('');
+      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+v.desc+'</p>'+(sel?'<p class="text-[10px] text-[#ff6b1a] font-bold mt-1">✓ Selected</p>':'')+'</button>'; }).join('');
   var s=getStats();
   document.getElementById('loadoutSummary').textContent='🛡️ '+s.shields+' shields · ⚡ ×'+s.speedMul.toFixed(2)+' speed · 🧲 '+s.magnet.toFixed(1)+' stardust aura · ✨ '+s.dustXP+' XP/stardust';
   document.getElementById('hudLoadout').textContent=BEINGS[state.being].icon+' '+VESSELS[state.vessel].icon;
@@ -667,20 +669,20 @@ function setInfo(kicker,title,sub,badges,body,facts,know){
   document.getElementById('infoSub').textContent=sub;
   document.getElementById('infoBody').textContent=body;
   document.getElementById('infoDidYouKnow').textContent=know;
-  document.getElementById('infoBadge').innerHTML=(badges||[]).map(function(b){ return '<span class="text-[10px] font-grotesk px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-white/70">'+b+'</span>'; }).join('');
+  document.getElementById('infoBadge').innerHTML=(badges||[]).map(function(b){ return '<span class="text-[10px] font-grotesk px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/70">'+b+'</span>'; }).join('');
   document.getElementById('infoFacts').innerHTML=(facts||[]).map(function(f){ return '<div class="flex justify-between gap-3 text-xs border-b border-white/5 pb-2"><span class="text-white/45 font-grotesk">'+f[0]+'</span><span class="text-white/85 font-medium text-right">'+f[1]+'</span></div>'; }).join('');
   document.getElementById('infoExtra').innerHTML='';
   document.getElementById('infoActions').innerHTML='';
   openPanel(); rightPanel.scrollTop=0;
 }
 function showWelcome(){
-  setInfo('Mission Briefing','Welcome, Explorer','December Solstice Season · 2026',
+  setInfo('Mission briefing','Welcome, Explorer','December solstice season · 2026',
     ['☀️ Solstice: 21 Dec','☄️ Geminids: 14 Dec','🌍 Perihelion: 3 Jan'],
     'Earth is approaching its December Solstice — the longest day of the year in the Southern Hemisphere. Your mission: explore all 9 worlds, master the quizzes, collect stardust, survive the asteroid belt, and decode the Solstice Lab.',
     [['Goal','Visit all 9 worlds'],['Quiz','27 questions'],['Stardust','32 orbs'],['Finale','60s asteroid run']],
     'In December, Earth is actually closest to the Sun — yet it\'s summer in Johannesburg. The secret is tilt, not distance. You\'ll prove it in the Solstice Lab!');
   var acts=document.getElementById('infoActions');
-  acts.innerHTML='<button class="btn-gold rounded-xl py-3 text-xs font-grotesk w-full" onclick="warpTo(\'earth\')">🌍 Start at Earth →</button><button class="btn-ghost rounded-xl py-3 text-xs font-grotesk w-full" onclick="openSolsticeLab()">☀️ Open Solstice Lab</button>';
+  acts.innerHTML='<button class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="warpTo(\'earth\')">Start at Earth</button><button class="btn-ghost rounded-lg py-3 text-xs font-grotesk w-full" onclick="openSolsticeLab()">Open Solstice Lab</button>';
 }
 function showPlanet(p,firstVisit){
   setInfo(p.icon+' '+p.type, p.name, 'Orbit: '+p.period,
@@ -691,7 +693,7 @@ function showPlanet(p,firstVisit){
   var acts=document.getElementById('infoActions');
   var quizDone=state.quizzesDone[p.id];
   acts.innerHTML=
-    '<button class="btn-gold rounded-xl py-3 text-xs font-grotesk w-full" onclick="startQuiz(\''+p.id+'\')">'+(quizDone?'↻ Replay Quiz':'🧠 Take the Quiz (+45 XP)')+'</button>'+
+    '<button class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="startQuiz(\''+p.id+'\')">'+(quizDone?'Replay quiz':'Take the quiz (+45 XP)')+'</button>'+
     '<p class="text-[11px] text-white/50 text-center font-grotesk">✨ '+dustOrbs.filter(function(o){return o.userData.planetId===p.id&&!o.userData.collected;}).length+' stardust orbs nearby — click them to collect!</p>';
   if(firstVisit) toast(p.icon+' Welcome to '+p.name+'! +10 XP');
 }
@@ -718,7 +720,7 @@ function renderWarp(){
   el.innerHTML=PLANETS.map(function(p){
     var v=state.visited[p.id];
     return '<button class="warp-btn flex items-center gap-2.5 p-2 rounded-xl border border-white/5 text-left '+(v?'visited':'')+'" onclick="warpTo(\''+p.id+'\')">'+
-      '<span class="w-3 h-3 rounded-full flex-shrink-0" style="background:#'+new THREE.Color(p.color).getHexString()+';box-shadow:0 0 8px #'+new THREE.Color(p.color).getHexString()+'"></span>'+
+      '<span class="w-3 h-3 rounded-lg flex-shrink-0" style="background:#'+new THREE.Color(p.color).getHexString()+';box-shadow:0 0 8px #'+new THREE.Color(p.color).getHexString()+'"></span>'+
       '<span class="text-xs flex-1">'+p.icon+' '+p.name+'</span>'+(v?'<span class="text-green-400 text-xs">✓</span>':'<span class="text-white/30 text-xs">›</span>')+'</button>';
   }).join('');
 }
@@ -740,7 +742,7 @@ function renderQuizQ(){
   quizState.answered=false;
   body.innerHTML='<p class="text-[11px] font-grotesk text-white/45">QUESTION '+(quizState.idx+1)+' OF '+p.quiz.length+'</p>'+
     '<p class="font-grotesk font-semibold text-lg mt-2 leading-snug">'+q.q+'</p>'+
-    '<div class="flex flex-col gap-2 mt-4">'+q.o.map(function(o,i){ return '<button class="quiz-opt text-left border border-white/10 rounded-xl px-4 py-3 text-sm" onclick="answerQ('+i+',this)"><span class="text-[#e8c07a] font-grotesk mr-2">'+'ABCD'[i]+'.</span>'+o+'</button>'; }).join('')+'</div>'+
+    '<div class="flex flex-col gap-2 mt-4">'+q.o.map(function(o,i){ return '<button class="quiz-opt text-left border border-white/10 rounded-xl px-4 py-3 text-sm" onclick="answerQ('+i+',this)"><span class="text-[#ff6b1a] font-grotesk mr-2">'+'ABCD'[i]+'.</span>'+o+'</button>'; }).join('')+'</div>'+
     '<div id="quizWhy" class="hidden mt-4 glass-light rounded-xl p-3.5 text-xs text-white/70 leading-relaxed"></div>'+
     '<button id="quizNext" class="hidden btn-gold w-full rounded-xl py-3 text-xs font-grotesk mt-4" onclick="nextQ()">'+(quizState.idx===p.quiz.length-1?'See Results':'Next Question →')+'</button>';
 }
@@ -767,7 +769,7 @@ function finishQuiz(){
   renderMissions(); refreshHUD();
   var msg=c===3?'🌟 Perfect score! Cosmic genius!':c===2?'⭐ Great work!':c===1?'🌠 Good effort — try again for perfection!':'💪 Keep exploring and retry!';
   document.getElementById('quizBody').innerHTML='<div class="text-center py-4"><p class="font-display text-5xl gold-text font-black">'+c+' / 3</p><p class="mt-3 text-white/70">'+msg+'</p>'+
-    '<div class="flex gap-2 justify-center mt-6"><button class="btn-gold rounded-full px-6 py-3 text-xs font-grotesk" onclick="closeQuiz()">Continue Exploring</button></div></div>';
+    '<div class="flex gap-2 justify-center mt-6"><button class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk" onclick="closeQuiz()">Continue exploring</button></div></div>';
   if(c>=2){ burst(innerWidth/2,innerHeight/2); sfx('win'); }
 }
 window.startQuiz=startQuiz; window.answerQ=answerQ; window.nextQ=nextQ;
@@ -780,23 +782,23 @@ function openSolsticeLab(){
   lab.active=true; sfx('warp');
   warpTo('earth');
   setTimeout(function(){
-    setInfo('☀️ Interactive Lab','Solstice Lab','Why December is summer down under',
+    setInfo('Interactive lab','Solstice Lab','Why December is summer down under',
       ['Tilt: 23.5°','Solstice: 21 Dec','Declination: -23.44°'],
       'Earth\'s axis is tilted 23.5° toward/away from the Sun as it orbits. On 21 December the South Pole leans toward the Sun — the Southern Hemisphere gets its longest day (summer), while the North gets its shortest (winter). Slide the date and tilt to see it happen!',
       [['Solstice','21 December'],['Tilt','23.5°'],['Geminids peak','14 December'],['Perihelion','3 January']],
       'Johannesburg gets ~14 hours of daylight at the December Solstice, while London gets only ~7.5 hours. Same Earth, same Sun — just tilt!');
     var ex=document.getElementById('infoExtra');
-    ex.innerHTML='<div class="glass-light rounded-2xl p-3.5 flex flex-col gap-3">'+
-      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">📅 Date</span><span id="labDate" class="text-[#e8c07a]">21 Dec</span></div>'+
+    ex.innerHTML='<div class="glass-light rounded-lg p-3.5 flex flex-col gap-3">'+
+      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">📅 Date</span><span id="labDate" class="text-[#ff6b1a]">21 Dec</span></div>'+
       '<input id="labDateSlider" type="range" min="305" max="395" value="355" class="w-full mt-2" oninput="labDateChange(this.value)"></div>'+
-      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">🔄 Axial tilt</span><span id="labTilt" class="text-[#e8c07a]">23.5°</span></div>'+
+      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">🔄 Axial tilt</span><span id="labTilt" class="text-[#ff6b1a]">23.5°</span></div>'+
       '<input id="labTiltSlider" type="range" min="0" max="35" step="0.5" value="23.5" class="w-full mt-2" oninput="labTiltChange(this.value)"></div>'+
       '<div class="grid grid-cols-2 gap-2 text-center text-[11px] font-grotesk">'+
-      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Sun declination</p><p id="labDecl" class="text-[#7dd3fc] font-bold text-sm mt-0.5">—</p></div>'+
-      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Day length · Johannesburg</p><p id="labJhb" class="text-[#f9a8d4] font-bold text-sm mt-0.5">—</p></div>'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Sun declination</p><p id="labDecl" class="text-white font-bold text-sm mt-0.5">—</p></div>'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Day length · Johannesburg</p><p id="labJhb" class="text-[#ff6b1a] font-bold text-sm mt-0.5">—</p></div>'+
       '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Day length · London</p><p id="labLon" class="text-white font-bold text-sm mt-0.5">—</p></div>'+
       '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Season (S. Hemisphere)</p><p id="labSeason" class="text-green-300 font-bold text-sm mt-0.5">—</p></div></div>'+
-      '<button id="labQuizBtn" class="btn-gold rounded-xl py-3 text-xs font-grotesk w-full" onclick="startSolsticeQuiz()">🧠 Take the Solstice Quiz</button></div>';
+      '<button id="labQuizBtn" class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="startSolsticeQuiz()">Take the Solstice quiz</button></div>';
     sunLine.visible=true;
     labDateChange(355); labTiltChange(23.5);
   }, 900);
@@ -830,7 +832,7 @@ function labTiltChange(v){
 }
 function checkLabReady(){
   var btn=document.getElementById('labQuizBtn');
-  if(btn && lab.tiltMoved && lab.dateMoved) btn.textContent='🧠 Take the Solstice Quiz ✓';
+  if(btn && lab.tiltMoved && lab.dateMoved) btn.textContent='Take the Solstice quiz ✓';
 }
 window.openSolsticeLab=openSolsticeLab; window.labDateChange=labDateChange; window.labTiltChange=labTiltChange;
 window.startSolsticeQuiz=function(){
@@ -861,12 +863,12 @@ function startAsteroidRun(){
   camera.position.set(0,2,0); controls.target.set(0,2,-10);
   document.getElementById('asteroidHud').classList.remove('hidden'); document.getElementById('asteroidHud').classList.add('flex');
   document.getElementById('runTimer').textContent='60'; document.getElementById('runLives').textContent=st.shields;
-  setInfo('☄️ Mini-Game','Asteroid Run','Survive 60 seconds!',
+  setInfo('Mini-game','Asteroid Run','Survive 60 seconds!',
     ['🛡️ 3 shields','✨ Grab stardust','⌨️ WASD / Arrows'],
     'Steer with WASD or arrow keys. Dodge the rocks — each hit costs a shield. Collect stardust for bonus XP. Survive the full 60 seconds to earn the Asteroid Ace badge!',
     [['Duration','60 seconds'],['Shields','3'],['Reward','+100 XP + badge']],
     'The real asteroid belt sits between Mars and Jupiter — most asteroids are smaller than a city, but a few are hundreds of kilometres wide!');
-  toast('☄️ Asteroid Run started — good luck, pilot!');
+  toast('Asteroid run started — good luck, pilot');
 }
 function endAsteroidRun(survived){
   asteroidMode=false; controls.enabled=true; ship.visible=false;
@@ -877,9 +879,9 @@ function endAsteroidRun(survived){
     if(!state.asteroidDone){ state.asteroidDone=true; save(); addBadge('asteroid','Asteroid Ace','☄️'); addXP(100); }
     else addXP(25);
     renderMissions(); burst(innerWidth/2,innerHeight/2); sfx('win');
-    toast('☄️ You survived the belt! +100 XP');
+    toast('You survived the belt — +100 XP');
   } else if(survived===false){
-    toast('💥 Run ended — warp back and try again!');
+    toast('Run ended — warp back and try again');
   }
   flyTo([55,38,55],[0,0,0],2000);
 }
@@ -940,7 +942,7 @@ function updateAsteroidRun(dt){
     if(o.position.distanceTo(camera.position)<run.magnet){
       scene.remove(o); run.orbs.splice(j,1);
       state.dust++; save(); refreshHUD(); renderMissions(); sfx('collect'); addXP(run.dustXP);
-      toast('✨ Stardust collected! ('+state.dust+'/32)');
+      toast('Stardust collected ('+state.dust+'/32)');
     }
   }
   if(run.shake>0){ run.shake-=dt; camera.position.x+=rnd(-0.3,0.3); camera.position.y+=rnd(-0.3,0.3); }
@@ -968,13 +970,13 @@ renderer.domElement.addEventListener('pointerup',function(e){
     hit.object.userData.collected=true; dustGroup.remove(hit.object);
     state.dust++; save(); refreshHUD(); renderMissions(); sfx('collect'); addXP(getStats().dustXP);
     burst(e.clientX,e.clientY);
-    toast('✨ Stardust collected! ('+state.dust+'/32)');
+    toast('Stardust collected ('+state.dust+'/32)');
   }
 });
 
 /* ================= TOAST + CONFETTI ================= */
 var toastEl=document.createElement('div');
-toastEl.className='fixed left-1/2 top-[110px] z-[60] glass rounded-full px-5 py-2.5 text-xs font-grotesk pop-in';
+toastEl.className='fixed left-1/2 top-[110px] z-[60] glass rounded-lg px-5 py-2.5 text-xs font-grotesk pop-in';
 toastEl.style.transform='translateX(-50%)'; toastEl.style.display='none';
 document.body.appendChild(toastEl);
 var toastT=null;
@@ -1021,7 +1023,7 @@ window.toggleQuality=function(){
   quality=quality==='4K'?'Balanced':'4K';
   if(quality==='4K'){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.toneMappingExposure=1.15; document.getElementById('qualityBtn').textContent='4K ✨'; }
   else { renderer.setPixelRatio(1); renderer.toneMappingExposure=1.0; document.getElementById('qualityBtn').textContent='Balanced'; }
-  toast('🎨 Render quality: '+quality);
+  toast('Render quality: '+quality);
 };
 
 /* ================= WIN CHECK ================= */
@@ -1034,7 +1036,7 @@ function checkWin(){
     document.getElementById('winXp').textContent=state.xp;
     document.getElementById('winDust').textContent=state.dust;
     document.getElementById('winQuiz').textContent=state.quizCorrect;
-    document.getElementById('winBadges').innerHTML=Object.keys(state.badges).map(function(k){ var b=state.badges[k]; return '<span class="text-[10px] font-grotesk px-3 py-1.5 rounded-full bg-white/5 border border-[#e8c07a]/40 text-[#f5d99a]">'+b.icon+' '+b.name+'</span>'; }).join('');
+    document.getElementById('winBadges').innerHTML=Object.keys(state.badges).map(function(k){ var b=state.badges[k]; return '<span class="text-[10px] font-grotesk px-3 py-1.5 rounded-lg bg-white/5 border border-[#ff6b1a]/40 text-[#ff6b1a]">'+b.icon+' '+b.name+'</span>'; }).join('');
     var w=document.getElementById('winScreen'); w.classList.remove('hidden'); w.classList.add('flex');
     burst(innerWidth/2,innerHeight/3); setTimeout(function(){ burst(innerWidth/3,innerHeight/3); },300);
   }
@@ -1047,11 +1049,11 @@ window.startGame=function(showHow){
   ensureAudio(); sfx('win');
   if(showHow){ document.getElementById('startScreen').style.display='flex'; document.getElementById('howTo').classList.remove('hidden'); return; }
   document.getElementById('startScreen').style.display='none';
-  if(gameStarted){ toast('▶ Welcome back, Explorer!'); return; }
+  if(gameStarted){ toast('Welcome back, Explorer'); return; }
   gameStarted=true;
   showWelcome(); refreshHUD(); renderMissions(); renderWarp(); renderLoadout(); updateSky();
   setInterval(updateSky,60000);
-  toast('🚀 Mission started — warp to Earth to begin!');
+  toast('Mission started — warp to Earth to begin');
 };
 
 /* ================= MAIN LOOP ================= */
