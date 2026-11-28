@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software" data-buttons="solid" data-radius="soft">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="page-type" content="software"/>
+<meta name="site-kind" content="gaming"/>
+<title>Solstice Odyssey — Solar system exploration game</title>
+<meta name="description" content="Explore the Solar System, answer quiz questions, collect stardust and master the December Solstice. A 3D exploration game for the browser."/>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Design system — neutral interface, one accent, flat panels, one button style */
+:root{
+  --ink:#f2f0eb; --muted:#a8a49c; --bg:#0b0b0c;
+  --panel:#131315; --panel2:#1a1a1d; --line:#26262b;
+  --accent:#ff6b1a; --accent-ink:#1c0d00;
+  --ok:#4ade80; --bad:#f87171; --info:#7dd3fc;
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3a3a40 transparent}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#3a3a40;border-radius:99px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+.font-display{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
+.font-grotesk{font-family:'Space Grotesk',sans-serif}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.glass-light{background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.gold-text{color:var(--ink)}
+.btn-gold{background:var(--accent);color:var(--accent-ink);font-weight:600;border:1px solid var(--accent);transition:transform .15s ease,filter .15s ease}
+.btn-gold:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn-gold:active{transform:translateY(0) scale(.98)}
+.btn-ghost{border:1px solid var(--line);background:transparent;color:var(--ink);transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.btn-ghost:hover{background:rgba(255,255,255,.05);transform:translateY(-1px)}
+.btn-ghost:active{transform:translateY(0) scale(.98)}
+.btn-ghost.active{border-color:var(--accent);color:var(--accent)}
+.chip{font-size:13px;font-weight:500;color:var(--muted)}
+.label-pin{position:absolute;transform:translate(-50%,-130%);pointer-events:none;white-space:nowrap;transition:opacity .3s}
+.label-pin .dot{width:6px;height:6px;border-radius:50%;margin:4px auto 0}
+.label-pin .tag{font-size:12px;font-weight:500;padding:3px 8px;border-radius:6px;background:#131315;border:1px solid var(--line)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.fade-up{animation:fadeUp .5s ease both}
+.pop-in{animation:popIn .3s ease both}
+.shake{animation:none}
+.warp-btn{transition:transform .15s ease,background .15s ease;cursor:pointer}
+.warp-btn:hover{background:rgba(255,255,255,.05);transform:translateY(-1px)}
+.warp-btn.visited{border-color:rgba(74,222,128,.4)!important}
+.mission-done{border-color:rgba(74,222,128,.45)!important}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:99px;background:#2c2c31;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #0b0b0c}
+.progress-bar{height:6px;background:#2c2c31;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);transition:width .5s ease}
+.quiz-opt{transition:border-color .15s ease,background .15s ease;cursor:pointer}
+.quiz-opt:hover{border-color:var(--accent)}
+.quiz-opt.correct{border-color:var(--ok)!important;background:rgba(74,222,128,.1)!important}
+.quiz-opt.wrong{border-color:var(--bad)!important;background:rgba(248,113,113,.1)!important}
+.badge-pop{animation:popIn .4s ease both}
+#flashRed{transition:opacity .15s}
+@media(max-width:1024px){#leftPanel{display:none}#leftPanel.open{display:flex;position:fixed;inset:auto 12px 96px 12px;z-index:40;max-height:52vh}}
+@media(max-width:640px){#rightPanel{left:12px;right:12px;width:auto!important;top:auto!important;bottom:96px;max-height:40vh}}
+</style>
+<!-- 3D engine (UMD — works double-clicked AND via server) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(typeof THREE==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>if(typeof THREE!=='undefined'&&!THREE.OrbitControls){document.write('<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');}</script>
+<script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    if(typeof THREE === 'undefined'){
+      var el=document.getElementById('loadError'); if(el) el.style.display='flex';
+    }
+  }, 4000);
+});
+</script>
+</head>
+<body class="text-white">
+
+<!-- LOAD ERROR -->
+<div id="loadError" class="fixed inset-0 z-[110] bg-[#030712] items-center justify-center p-6" style="display:none">
+  <div class="max-w-md text-center glass rounded-xl p-8">
+    <p class="text-4xl mb-3">🚀</p>
+    <h2 class="font-display font-bold text-xl">The game couldn't load</h2>
+    <p class="text-sm text-white/60 mt-3 leading-relaxed">This game loads its 3D engine from the internet. Check your connection and refresh.<br><br>Or run it with a local server: <span class="font-grotesk text-[#ff6b1a]">npx serve .</span> then open the address shown.</p>
+    <button onclick="location.reload()" class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk mt-5">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div id="loader" class="fixed inset-0 z-[100] bg-[#0b0b0c] flex flex-col items-center justify-center gap-5">
+  <p class="font-display font-bold text-lg">Solstice Odyssey</p>
+  <div class="w-56 progress-bar"><div id="loadFill" class="progress-fill" style="width:15%"></div></div>
+  <p id="loadText" class="text-sm text-white/50">Loading the Solar System…</p>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="fixed inset-0 z-[90] flex items-center justify-center p-4 overflow-y-auto" style="background:rgba(11,11,12,.82)">
+  <div class="max-w-2xl w-full text-center fade-up py-6">
+    <p class="chip mb-3">December solstice season · Southern summer</p>
+    <h1 class="font-display font-bold leading-none" style="font-size:clamp(40px,7.5vw,72px)">Solstice Odyssey</h1>
+    <p class="mt-3 text-white/60 text-sm sm:text-base">A solar system exploration game</p>
+    <p class="mt-5 text-white/70 leading-relaxed text-sm sm:text-base max-w-xl mx-auto">Earth reaches its December solstice on 21 December — the longest day of the year in the Southern Hemisphere. Visit all nine worlds, answer the quizzes, collect stardust, survive the asteroid belt and work through the Solstice Lab.</p>
+    <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto text-center">
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">9</p><p class="text-sm text-white/60 mt-1">worlds to explore</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">27</p><p class="text-sm text-white/60 mt-1">quiz questions</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">32</p><p class="text-sm text-white/60 mt-1">stardust to collect</p></div>
+      <div class="glass p-4"><p class="font-display font-bold text-2xl mono">60s</p><p class="text-sm text-white/60 mt-1">asteroid run</p></div>
+    </div>
+    <!-- CHARACTER SELECT -->
+    <div class="mt-8 max-w-xl mx-auto text-left">
+      <p class="chip text-center">Choose your being</p>
+      <div id="beingCards" class="grid grid-cols-3 gap-2 mt-2"></div>
+      <p class="chip text-center mt-5">Choose your vessel</p>
+      <div id="vesselCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2"></div>
+      <p id="loadoutSummary" class="text-center text-sm text-white/50 mt-3 mono"></p>
+    </div>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <button id="launchBtn" onclick="startGame()" class="btn-gold px-8 py-3.5 rounded-lg text-sm font-grotesk">Launch mission</button>
+      <button onclick="startGame(true)" class="btn-ghost px-8 py-3.5 rounded-lg text-sm font-grotesk">How to play</button>
+    </div>
+    <div id="howTo" class="hidden mt-5 glass p-4 text-left text-sm text-white/70 leading-relaxed max-w-xl mx-auto">
+      <p><b class="text-white">Look around:</b> drag the mouse. <b class="text-white">Zoom:</b> scroll wheel. <b class="text-white">Warp:</b> pick a planet in the left menu, or click it in 3D.</p>
+      <p class="mt-2"><b class="text-white">Collect stardust:</b> click the glowing orbs near each planet. <b class="text-white">Quiz:</b> three questions per world, XP and badges for correct answers.</p>
+      <p class="mt-2"><b class="text-white">Asteroid run:</b> steer with WASD or arrow keys, dodge the rocks, survive 60 seconds. <b class="text-white">Solstice Lab:</b> slide the date and tilt to see why December is summer in the Southern Hemisphere.</p>
+    </div>
+    <p class="mt-5 text-sm text-white/40">Rendered in up to 4K. Progress saves in your browser.</p>
+  </div>
+</div>
+
+<!-- 3D CANVAS -->
+<div id="scene-container" class="fixed inset-0"></div>
+<div id="labels" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+<div id="flashRed" class="fixed inset-0 z-30 pointer-events-none opacity-0" style="background:radial-gradient(ellipse at center,transparent 40%,rgba(220,38,38,.55))"></div>
+<canvas id="confetti" class="fixed inset-0 z-[70] pointer-events-none"></canvas>
+
+<!-- TOP HUD -->
+<header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-5" style="background:var(--panel);border-bottom:1px solid var(--line);height:56px">
+  <div class="flex items-center gap-2">
+    <button id="menuBtn" class="lg:hidden glass w-9 h-9 flex items-center justify-center" aria-label="Open menu">☰</button>
+    <p class="font-display font-bold text-base hidden sm:block">Solstice Odyssey</p>
+  </div>
+  <div class="flex items-center gap-2 flex-wrap justify-end">
+    <div class="glass px-3 py-1.5 flex items-center gap-3 text-xs mono">
+      <span class="hidden md:inline">Level <span id="hudLevel" class="font-bold">1</span></span>
+      <span class="w-20 sm:w-28 progress-bar"><span id="hudXp" class="progress-fill block" style="width:0%"></span></span>
+      <span id="hudXpText" class="text-white/60">0 XP</span>
+    </div>
+    <div class="glass px-3 py-1.5 text-xs mono">Stardust <span id="hudDust" class="font-bold">0</span>/32</div>
+    <div class="glass px-3 py-1.5 text-xs mono hidden sm:block">Badges <span id="hudBadges" class="font-bold">0</span></div>
+    <div class="glass px-3 py-1.5 text-xs hidden md:block" id="hudLoadout" title="Your being and vessel">🧑‍🚀 🚀</div>
+    <a href="index.html" class="glass px-3 py-1.5 text-xs hover:bg-white/5" title="Open the Milky Way Explorer">Galaxy</a>
+    <button id="soundBtn" onclick="toggleSound()" class="glass w-9 h-9 flex items-center justify-center text-sm" title="Sound on or off" aria-label="Toggle sound">🔊</button>
+    <button onclick="toggleQuality()" id="qualityBtn" class="glass px-3 py-1.5 text-xs mono" title="Toggle render quality">4K</button>
+  </div>
+</header>
+
+<!-- DECEMBER SKY TICKER -->
+<div class="fixed top-[64px] inset-x-0 z-10 flex justify-center px-3 pointer-events-none">
+  <div class="glass px-4 py-1.5 text-xs text-white/70 flex items-center gap-3 flex-wrap justify-center pointer-events-auto">
+    <span>Solstice in <b id="skySolstice" class="mono">—</b></span>
+    <span class="text-white/20">|</span>
+    <span>Geminids peak in <b id="skyGeminids" class="mono">—</b></span>
+    <span class="text-white/20 hidden sm:inline">|</span>
+    <span class="hidden sm:inline">Sun declination today: <b id="skyDecl" class="mono">—</b></span>
+  </div>
+</div>
+
+<!-- LEFT PANEL -->
+<aside id="leftPanel" class="fixed left-4 top-[72px] z-20 w-[290px] glass p-4 flex-col gap-3 hidden lg:flex" style="max-height:calc(100vh - 190px)">
+  <div>
+    <p class="chip">Missions</p>
+    <p class="font-display font-bold text-lg mt-0.5">Your quest</p>
+  </div>
+  <div id="missionList" class="flex flex-col gap-1.5 overflow-y-auto pr-1" style="min-height:0"></div>
+  <div class="border-t border-white/10 pt-3">
+    <p class="chip mb-2">Warp to</p>
+    <div id="warpList" class="flex flex-col gap-1 overflow-y-auto pr-1" style="max-height:220px"></div>
+  </div>
+  <div class="flex gap-2">
+    <button onclick="startAsteroidRun()" class="btn-gold flex-1 rounded-lg py-2.5 text-xs font-grotesk">Asteroid run</button>
+    <button onclick="openSolsticeLab()" class="btn-ghost flex-1 rounded-lg py-2.5 text-xs font-grotesk">Solstice lab</button>
+  </div>
+  <div class="flex gap-2">
+    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-lg py-2 text-xs font-grotesk">Change being</button>
+    <button onclick="openHangar()" class="btn-ghost flex-1 rounded-lg py-2 text-xs font-grotesk">Change vessel</button>
+  </div>
+  <button onclick="resetProgress()" class="text-xs text-white/40 hover:text-white/70 font-grotesk text-left">Reset progress</button>
+</aside>
+
+<!-- RIGHT PANEL -->
+<aside id="rightPanel" class="fixed right-4 top-[110px] z-20 w-[350px] glass rounded-xl p-5 hidden flex-col gap-3 overflow-y-auto" style="max-height:calc(100vh - 210px)">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <p id="infoKicker" class="chip">Mission briefing</p>
+      <h2 id="infoTitle" class="font-display font-bold text-2xl leading-tight mt-1">Welcome, Explorer</h2>
+      <p id="infoSub" class="text-sm text-white/50 mt-1">December solstice season</p>
+    </div>
+    <button onclick="closeInfo()" class="glass rounded-lg w-8 h-8 flex-shrink-0 hover:bg-white/10">✕</button>
+  </div>
+  <div id="infoBadge" class="flex flex-wrap gap-1.5"></div>
+  <p id="infoBody" class="text-sm text-white/75 leading-relaxed"></p>
+  <div id="infoFacts" class="flex flex-col gap-2"></div>
+  <div id="infoExtra"></div>
+  <div class="glass-light p-3.5">
+    <p class="chip mb-2">Did you know</p>
+    <p id="infoDidYouKnow" class="text-sm text-white/70 leading-relaxed"></p>
+  </div>
+  <div id="infoActions" class="flex flex-col gap-2"></div>
+</aside>
+
+<!-- BOTTOM BAR -->
+<div class="fixed bottom-0 inset-x-0 z-20 px-3 sm:px-5 pb-3 sm:pb-4">
+  <div class="glass px-4 py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 max-w-4xl mx-auto text-xs text-white/65">
+    <span>Drag to look · Scroll to zoom</span>
+    <span class="hidden sm:inline text-white/20">|</span>
+    <span>Click glowing stardust to collect</span>
+    <span class="hidden sm:inline text-white/20">|</span>
+    <span>Asteroid run: <b class="text-white">WASD</b> to steer</span>
+    <span id="asteroidHud" class="hidden items-center gap-3 text-white">
+      <span>Time <b id="runTimer" class="mono">60</b>s</span>
+      <span>Shields <b id="runLives" class="mono">3</b></span>
+      <button onclick="endAsteroidRun(false)" class="btn-ghost rounded-lg px-3 py-1 text-xs">Exit run</button>
+    </span>
+  </div>
+</div>
+
+<!-- QUIZ MODAL -->
+<div id="quizModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4" style="background:rgba(11,11,12,.85)">
+  <div class="glass max-w-lg w-full p-6 sm:p-8 fade-up">
+    <div class="flex items-center justify-between">
+      <div><p class="chip">Quiz</p><h3 id="quizTitle" class="font-display font-bold text-2xl mt-1">Quiz</h3></div>
+      <button onclick="closeQuiz()" class="glass w-9 h-9" aria-label="Close quiz">✕</button>
+    </div>
+    <div class="progress-bar mt-4"><div id="quizProgress" class="progress-fill" style="width:0%"></div></div>
+    <div id="quizBody" class="mt-5"></div>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div id="winScreen" class="fixed inset-0 z-[95] hidden items-center justify-center p-4" style="background:rgba(11,11,12,.88)">
+  <div class="glass max-w-lg w-full p-8 text-center fade-up">
+    <h2 class="font-display font-bold text-3xl mt-1">Cosmic Explorer</h2>
+    <p class="text-sm text-white/65 mt-3 leading-relaxed">You visited every world, answered the quizzes, survived the asteroid belt and decoded the December solstice.</p>
+    <div class="grid grid-cols-3 gap-3 mt-6">
+      <div class="glass-light p-3"><p id="winXp" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Total XP</p></div>
+      <div class="glass-light p-3"><p id="winDust" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Stardust</p></div>
+      <div class="glass-light p-3"><p id="winQuiz" class="font-display font-bold text-2xl mono">0</p><p class="text-xs text-white/50 mt-1">Quiz score</p></div>
+    </div>
+    <div id="winBadges" class="flex flex-wrap justify-center gap-2 mt-5"></div>
+    <div class="flex gap-2 justify-center mt-6">
+      <button onclick="keepExploring()" class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk">Keep exploring</button>
+      <button onclick="resetProgress(); document.getElementById('winScreen').style.display='none';" class="btn-ghost rounded-lg px-6 py-3 text-xs font-grotesk">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+if(typeof THREE === 'undefined'){ return; }
+var OrbitControls = THREE.OrbitControls;
+
+/* ================= AUDIO (synthesized, no files) ================= */
+var audioCtx=null, soundOn=true;
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
+function tone(freq,dur,type,vol,when){
+  if(!soundOn||!audioCtx) return;
+  var t=audioCtx.currentTime+(when||0);
+  var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur+0.05);
+}
+function sfx(name){
+  if(name==='click') tone(660,0.08,'triangle',0.08);
+  else if(name==='collect'){ tone(880,0.12,'sine',0.12); tone(1320,0.18,'sine',0.1,0.07); }
+  else if(name==='correct'){ tone(523,0.15,'triangle',0.12); tone(659,0.15,'triangle',0.12,0.1); tone(784,0.25,'triangle',0.12,0.2); }
+  else if(name==='wrong') tone(180,0.3,'sawtooth',0.08);
+  else if(name==='win'){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f,0.3,'triangle',0.12,i*0.11); }); }
+  else if(name==='hit'){ tone(120,0.25,'sawtooth',0.15); tone(80,0.3,'square',0.1,0.05); }
+  else if(name==='warp'){ tone(220,0.4,'sine',0.1); tone(440,0.4,'sine',0.08,0.15); tone(880,0.5,'sine',0.06,0.3); }
+}
+window.toggleSound=function(){ soundOn=!soundOn; document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇'; if(soundOn){ ensureAudio(); sfx('click'); } };
+
+/* ================= STATE & SAVE ================= */
+var SAVE_KEY='solstice-odyssey-save-v1';
+var state={ xp:0, dust:0, quizCorrect:0, visited:{}, quizzesDone:{}, badges:{}, asteroidDone:false, solsticeDone:false, sound:true, being:'astronaut', vessel:'rocket' };
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) state=Object.assign(state,s); }catch(e){} }
+load();
+window.resetProgress=function(){ var b=state.being, v=state.vessel; state={ xp:0, dust:0, quizCorrect:0, visited:{}, quizzesDone:{}, badges:{}, asteroidDone:false, solsticeDone:false, sound:soundOn, being:b, vessel:v }; save(); refreshHUD(); renderMissions(); renderWarp(); resetDust(); showWelcome(); sfx('click'); };
+function levelFor(xp){ var th=[0,100,250,450,700]; var lv=1; for(var i=0;i<th.length;i++) if(xp>=th[i]) lv=i+1; return lv; }
+function xpProgress(xp){ var th=[0,100,250,450,700,1000]; var lv=levelFor(xp); var cur=th[lv-1], nxt=th[lv]||th[th.length-1]; return {lv:lv, pct:Math.min(100,Math.round((xp-cur)/(nxt-cur)*100))}; }
+function addXP(n){ var before=levelFor(state.xp); state.xp+=n; var after=levelFor(state.xp); save(); refreshHUD(); if(after>before){ burst(innerWidth/2, innerHeight/3); sfx('win'); toast('Level up — you are now level '+after); } checkWin(); }
+function addBadge(id,name,icon){ if(state.badges[id]) return; state.badges[id]={name:name,icon:icon}; save(); refreshHUD(); burst(innerWidth/2, innerHeight/2.5); toast(icon+' Badge earned: '+name); }
+function refreshHUD(){
+  var p=xpProgress(state.xp);
+  document.getElementById('hudLevel').textContent='Lv '+p.lv;
+  document.getElementById('hudXp').style.width=p.pct+'%';
+  document.getElementById('hudXpText').textContent=state.xp+' XP';
+  document.getElementById('hudDust').textContent=state.dust;
+  document.getElementById('hudBadges').textContent=Object.keys(state.badges).length;
+}
+
+/* ================= DATA ================= */
+var PLANETS=[
+ {id:'sun', name:'The Sun', icon:'☀️', color:0xffcc33, size:3.2, dist:0, speed:0, period:'—', type:'G-type star',
+  fact:'The Sun holds 99.86% of all mass in the Solar System. Its core is 15 million °C, yet its surface is "only" 5,500 °C.',
+  know:'Sunlight takes 8 minutes 20 seconds to reach Earth — so you always see the Sun as it was 8 minutes ago.',
+  quiz:[{q:'What percentage of the Solar System\'s mass is the Sun?',o:['50%','75%','99.86%','100%'],a:2,w:'The Sun outweighs everything else combined — 99.86% of all mass.'},
+        {q:'How long does sunlight take to reach Earth?',o:['8 seconds','8 minutes','8 hours','8 days'],a:1,w:'About 8 minutes 20 seconds at light speed.'},
+        {q:'What is the Sun\'s surface temperature?',o:['~1,500 °C','~5,500 °C','~15,000 °C','~1 million °C'],a:1,w:'~5,500 °C at the surface; 15 million °C in the core.'}]},
+ {id:'mercury', name:'Mercury', icon:'☿️', color:0xb8a898, size:0.7, dist:11, speed:4.7, period:'88 days', type:'Rocky planet',
+  fact:'Mercury is the fastest planet — 47 km/s — and swings from 430 °C by day to -180 °C at night.',
+  know:'A year on Mercury is 88 days, but a single day-night cycle lasts 176 Earth days — two Mercury years!',
+  quiz:[{q:'Which planet orbits the Sun fastest?',o:['Venus','Mercury','Earth','Mars'],a:1,w:'Mercury: 47 km/s, a full orbit in just 88 days.'},
+        {q:'Why does Mercury have extreme temperatures?',o:['Thick atmosphere','No atmosphere to trap heat','Close to Sun only','Volcanoes'],a:1,w:'With almost no atmosphere, heat escapes instantly at night.'},
+        {q:'How long is a Mercury year?',o:['88 days','225 days','365 days','687 days'],a:0,w:'88 Earth days.'}]},
+ {id:'venus', name:'Venus', icon:'♀️', color:0xe8c88a, size:1.1, dist:16, speed:1.6, period:'225 days', type:'Rocky planet',
+  fact:'Venus spins backwards, is wrapped in acid clouds, and is the hottest planet at ~465 °C — hot enough to melt lead.',
+  know:'Venus rotates so slowly that its day is longer than its year!',
+  quiz:[{q:'Which way does Venus spin?',o:['Fastest','Backwards','Sideways','It doesn\'t spin'],a:1,w:'Venus rotates backwards (retrograde), unlike most planets.'},
+        {q:'Why is Venus the hottest planet?',o:['Closest to Sun','Acid clouds trap heat','Biggest planet','Dark surface'],a:1,w:'A runaway greenhouse effect from thick CO₂ clouds.'},
+        {q:'What is Venus\'s day length vs its year?',o:['Day = year','Day longer than year','Day half the year','Same as Earth'],a:1,w:'One Venus day (243 Earth days) exceeds its 225-day year.'}]},
+ {id:'earth', name:'Earth', icon:'🌍', color:0x5a9ae8, size:1.15, dist:22, speed:1.0, period:'365 days', type:'Rocky planet',
+  fact:'Earth is the only known planet with life, liquid oceans and breathable air. Its tilt of 23.5° creates the seasons — and the December Solstice.',
+  know:'In December, Earth is actually CLOSEST to the Sun (perihelion, 3 Jan) — seasons are caused by tilt, not distance!',
+  quiz:[{q:'What causes the seasons?',o:['Distance from Sun','Axial tilt (23.5°)','Moon\'s gravity','Solar flares'],a:1,w:'Earth\'s 23.5° tilt aims hemispheres toward/away from the Sun.'},
+        {q:'When is the December Solstice in 2026?',o:['21 June','21 December','21 March','21 September'],a:1,w:'21 December 2026 — longest day in the Southern Hemisphere.'},
+        {q:'Earth is closest to the Sun in…',o:['July','December/January','March','October'],a:1,w:'Perihelion: ~3 January. Tilt, not distance, drives seasons.'}]},
+ {id:'mars', name:'Mars', icon:'♂️', color:0xe87a4a, size:0.85, dist:28, speed:0.53, period:'687 days', type:'Rocky planet',
+  fact:'Mars hosts Olympus Mons, a volcano nearly 3× Everest\'s height, and the largest canyon in the Solar System.',
+  know:'Sunsets on Mars are blue! Fine dust in the atmosphere scatters red light away, leaving a blue glow around the Sun.',
+  quiz:[{q:'What is the tallest volcano in the Solar System?',o:['Mauna Kea','Olympus Mons on Mars','Venus\'s Maat Mons','Earth\'s Mauna Loa'],a:1,w:'Olympus Mons: ~22 km tall, nearly 3× Everest.'},
+        {q:'What colour are Martian sunsets?',o:['Red','Orange','Blue','Purple'],a:2,w:'Blue — dust scatters red light, leaving blue around the Sun.'},
+        {q:'How long is a Mars year?',o:['365 days','687 days','12 years','88 days'],a:1,w:'687 Earth days — almost two Earth years.'}]},
+ {id:'jupiter', name:'Jupiter', icon:'♃', color:0xe8b88a, size:2.6, dist:40, speed:0.084, period:'12 years', type:'Gas giant',
+  fact:'Jupiter is more massive than all other planets combined. Its Great Red Spot is a storm wider than Earth, raging for centuries.',
+  know:'Jupiter\'s day is just 10 hours — the shortest of any planet — despite being the largest!',
+  quiz:[{q:'How does Jupiter\'s mass compare to other planets?',o:['Half of all others','Equal to all others','More than all others combined','10× all others'],a:2,w:'Jupiter outweighs all other planets put together.'},
+        {q:'What is the Great Red Spot?',o:['A crater','A giant storm','A moon','A ring'],a:1,w:'A storm wider than Earth, observed for centuries.'},
+        {q:'How long is a Jupiter day?',o:['24 hours','10 hours','48 hours','365 days'],a:1,w:'Just ~10 hours — fastest spinner in the Solar System.'}]},
+ {id:'saturn', name:'Saturn', icon:'🪐', color:0xe8d8a8, size:2.2, dist:54, speed:0.034, period:'29 years', type:'Gas giant',
+  fact:'Saturn\'s rings span 280,000 km yet are only ~10 metres thick — mostly billions of water-ice particles.',
+  know:'Saturn is so light for its size that it would float in a giant enough bathtub!',
+  quiz:[{q:'What are Saturn\'s rings mostly made of?',o:['Rock','Water ice','Gas','Dust only'],a:1,w:'Billions of water-ice particles, from grains to house-sized chunks.'},
+        {q:'How thick are Saturn\'s rings?',o:['10 km','1 km','~10 metres','100 metres'],a:2,w:'Just ~10 metres thick despite spanning 280,000 km.'},
+        {q:'Could Saturn float?',o:['Yes — least dense planet','No','Only in acid','Only when frozen'],a:0,w:'Saturn\'s density is lower than water — it would float!'}]},
+ {id:'uranus', name:'Uranus', icon:'♅', color:0x8ad8d8, size:1.6, dist:66, speed:0.012, period:'84 years', type:'Ice giant',
+  fact:'Uranus rolls around the Sun on its side, tilted 98° — probably knocked over by an ancient collision.',
+  know:'Uranus has the coldest atmosphere: -224 °C, colder than Neptune despite being closer to the Sun.',
+  quiz:[{q:'How is Uranus\'s tilt different?',o:['0°','23.5°','98° — on its side','45°'],a:2,w:'Tilted 98°, it rolls around the Sun like a ball.'},
+        {q:'What is Uranus\'s coldest temperature?',o:['-100 °C','-224 °C','-50 °C','0 °C'],a:1,w:'-224 °C — the coldest planetary atmosphere recorded.'},
+        {q:'Uranus is an…',o:['Gas giant','Ice giant','Rocky planet','Dwarf planet'],a:1,w:'An ice giant, rich in water, methane and ammonia ices.'}]},
+ {id:'neptune', name:'Neptune', icon:'♆', color:0x5a7ae8, size:1.55, dist:77, speed:0.006, period:'165 years', type:'Ice giant',
+  fact:'Neptune has the fastest winds in the Solar System — up to 2,100 km/h — and was found by mathematics before telescopes.',
+  know:'Neptune has completed just ONE orbit since its discovery in 1846 (in 2011).',
+  quiz:[{q:'How fast are Neptune\'s winds?',o:['200 km/h','2,100 km/h','500 km/h','10,000 km/h'],a:1,w:'Up to 2,100 km/h — fastest in the Solar System.'},
+        {q:'How was Neptune discovered?',o:['By telescope first','By maths predicting its position','By a comet','By a probe'],a:1,w:'Le Verrier calculated its position; telescopes confirmed it in 1846.'},
+        {q:'How many orbits has Neptune done since 1846?',o:['Many','About 5','Just one (in 2011)','None yet'],a:2,w:'Its 165-year orbit means it finished its first in 2011.'}]},
+];
+var SOLSTICE_QUIZ=[
+ {q:'On the December Solstice, which hemisphere has its longest day?',o:['Northern','Southern','Both equally','Neither'],a:1,w:'Southern Hemisphere — it\'s summer down under (e.g. Johannesburg ~14h daylight).'},
+ {q:'What is Earth\'s axial tilt?',o:['0°','10°','23.5°','45°'],a:2,w:'23.5° — this tilt creates the seasons and solstices.'},
+ {q:'The Geminid meteor shower peaks around…',o:['21 June','14 December','3 January','21 March'],a:1,w:'~14 December — the best meteor shower of the year, up to 120 meteors/hour.'}];
+
+/* ================= BEINGS & VESSELS ================= */
+var BEINGS={
+ astronaut:{name:'Nova', title:'Astronaut', icon:'🧑‍🚀', desc:'Brave & balanced. +1 shield in the Asteroid Run.', shieldBonus:1, speedMul:1, magnet:2.8, dustXP:10},
+ ethereal:{name:'Lumen', title:'Ethereal Being', icon:'👻', desc:'Pure starlight. +30% speed, wide stardust aura.', shieldBonus:0, speedMul:1.3, magnet:4.2, dustXP:10},
+ android:{name:'Unit-7', title:'Cosmic Android', icon:'🤖', desc:'Cosmic machine. Huge magnet + double stardust XP.', shieldBonus:0, speedMul:1, magnet:4.6, dustXP:20}
+};
+var VESSELS={
+ rocket:{name:'Comet', title:'Rocket', icon:'🚀', desc:'The classic all-rounder.', shieldBonus:0, speedMul:1, magnet:2.8},
+ ufo:{name:'Orbit', title:'Saucer', icon:'🛸', desc:'Wide magnet aura, steady flight.', shieldBonus:0, speedMul:1, magnet:4.0},
+ sailer:{name:'Sunwing', title:'Solar Sailer', icon:'⛵', desc:'Fastest vessel — but fragile (-1 shield).', shieldBonus:-1, speedMul:1.25, magnet:2.8},
+ skimmer:{name:'Dart', title:'Comet Skimmer', icon:'☄️', desc:'Fast & nimble.', shieldBonus:0, speedMul:1.15, magnet:3.2}
+};
+function getStats(){
+  var b=BEINGS[state.being]||BEINGS.astronaut, v=VESSELS[state.vessel]||VESSELS.rocket;
+  return {
+    shields: Math.max(2, Math.min(6, 3 + b.shieldBonus + v.shieldBonus)),
+    speedMul: b.speedMul * v.speedMul,
+    magnet: Math.max(b.magnet, v.magnet),
+    dustXP: b.dustXP
+  };
+}
+function renderLoadout(){
+  var bc=document.getElementById('beingCards'), vc=document.getElementById('vesselCards');
+  if(!bc||!vc) return;
+  bc.innerHTML=Object.keys(BEINGS).map(function(k){ var b=BEINGS[k], sel=state.being===k;
+    return '<button onclick="selectBeing(\''+k+'\')" class="glass-light rounded-lg p-3 text-center transition '+(sel?'!border-[#ff6b1a] !bg-[#ff6b1a]/10':'hover:bg-white/10')+'">'+
+      '<p class="text-2xl">'+b.icon+'</p><p class="text-xs font-bold mt-1">'+b.name+'</p><p class="text-[10px] text-white/50 font-grotesk">'+b.title+'</p>'+
+      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+b.desc+'</p>'+(sel?'<p class="text-[10px] text-[#ff6b1a] font-bold mt-1">✓ Selected</p>':'')+'</button>'; }).join('');
+  vc.innerHTML=Object.keys(VESSELS).map(function(k){ var v=VESSELS[k], sel=state.vessel===k;
+    return '<button onclick="selectVessel(\''+k+'\')" class="glass-light rounded-lg p-3 text-center transition '+(sel?'!border-[#ff6b1a] !bg-[#ff6b1a]/10':'hover:bg-white/10')+'">'+
+      '<p class="text-2xl">'+v.icon+'</p><p class="text-xs font-bold mt-1">'+v.name+'</p><p class="text-[10px] text-white/50 font-grotesk">'+v.title+'</p>'+
+      '<p class="text-[10px] text-white/60 mt-1 leading-snug">'+v.desc+'</p>'+(sel?'<p class="text-[10px] text-[#ff6b1a] font-bold mt-1">✓ Selected</p>':'')+'</button>'; }).join('');
+  var s=getStats();
+  document.getElementById('loadoutSummary').textContent='🛡️ '+s.shields+' shields · ⚡ ×'+s.speedMul.toFixed(2)+' speed · 🧲 '+s.magnet.toFixed(1)+' stardust aura · ✨ '+s.dustXP+' XP/stardust';
+  document.getElementById('hudLoadout').textContent=BEINGS[state.being].icon+' '+VESSELS[state.vessel].icon;
+}
+window.selectBeing=function(k){ state.being=k; save(); renderLoadout(); applyLoadout(); sfx('click'); };
+window.selectVessel=function(k){ state.vessel=k; save(); renderLoadout(); applyLoadout(); sfx('click'); };
+window.openHangar=function(){
+  sfx('click');
+  var ss=document.getElementById('startScreen'); ss.style.display='flex';
+  document.getElementById('howTo').classList.add('hidden');
+  document.getElementById('launchBtn').innerHTML='▶ &nbsp;Resume Mission';
+  renderLoadout();
+};
+
+/* ================= SCENE ================= */
+var container=document.getElementById('scene-container');
+var scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x030712,0.0028);
+var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,3000);
+camera.position.set(55,38,55);
+var renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x030712);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+renderer.outputEncoding=THREE.sRGBEncoding;
+container.appendChild(renderer.domElement);
+var controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.06;
+controls.minDistance=2; controls.maxDistance=300;
+scene.add(new THREE.AmbientLight(0x8899bb,0.75));
+var sunLight=new THREE.PointLight(0xfff2c0,2.2,0,0); scene.add(sunLight);
+
+/* ================= PROCEDURAL 4K TEXTURES ================= */
+function canvasTex(w,h,draw){
+  var c=document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'),w,h);
+  var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t;
+}
+function rnd(a,b){ return a+Math.random()*(b-a); }
+function blobs(g,w,h,n,colors,rMin,rMax,alpha){
+  for(var i=0;i<n;i++){ g.globalAlpha=alpha*rnd(0.5,1); g.fillStyle=colors[Math.floor(Math.random()*colors.length)];
+    var r=rnd(rMin,rMax), x=rnd(0,w), y=rnd(0,h); g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+  g.globalAlpha=1;
+}
+var TEX={
+ sun: canvasTex(2048,1024,function(g,w,h){ var gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#ffdd66'); gr.addColorStop(.5,'#ffaa22'); gr.addColorStop(1,'#ff8800'); g.fillStyle=gr; g.fillRect(0,0,w,h); blobs(g,w,h,900,['#ffcc44','#ff9933','#ffee99','#ff7722'],8,60,0.5); blobs(g,w,h,40,['#cc5500','#993300'],10,40,0.35); }),
+ mercury: canvasTex(1024,512,function(g,w,h){ g.fillStyle='#9a8a7a'; g.fillRect(0,0,w,h); blobs(g,w,h,500,['#7a6a5a','#b8a898','#6a5a4a'],4,26,0.6); blobs(g,w,h,120,['#5a4a3a'],3,12,0.5); }),
+ venus: canvasTex(1024,512,function(g,w,h){ g.fillStyle='#e8c88a'; g.fillRect(0,0,w,h); blobs(g,w,h,220,['#f5d99a','#d8b878','#fff0c0','#c8a868'],30,120,0.45); }),
+ earth: canvasTex(2048,1024,function(g,w,h){ g.fillStyle='#1a4a8a'; g.fillRect(0,0,w,h); blobs(g,w,h,60,['#2a6ab8','#1a5a9a'],40,140,0.5);
+   blobs(g,w,h,90,['#3a8a4a','#5a9a3a','#8a7a3a','#2a7a3a'],20,90,0.85);
+   g.fillStyle='#fff'; g.fillRect(0,0,w,28); g.fillRect(0,h-28,w,28);
+   blobs(g,w,h,160,['#ffffff'],15,70,0.35); }),
+ mars: canvasTex(1024,512,function(g,w,h){ g.fillStyle='#c85a2a'; g.fillRect(0,0,w,h); blobs(g,w,h,260,['#a84a22','#e87a4a','#8a3a1a','#d86a3a'],15,80,0.55); g.fillStyle='#fff'; g.fillRect(0,0,w,16); g.fillRect(0,h-16,w,16); }),
+ jupiter: canvasTex(2048,1024,function(g,w,h){ var bands=['#e8c898','#c89858','#f0d8a8','#a87848','#e8b878','#d8a868','#f5e0b0','#b88858']; var y=0; for(var i=0;i<bands.length;i++){ g.fillStyle=bands[i]; var bh=h/bands.length*rnd(0.7,1.3); g.fillRect(0,y,w,bh); y+=bh; }
+   g.fillStyle='#d85828'; g.beginPath(); g.ellipse(w*0.68,h*0.62,110,55,0,0,7); g.fill(); g.fillStyle='#f07838'; g.beginPath(); g.ellipse(w*0.68,h*0.62,80,38,0,0,7); g.fill();
+   blobs(g,w,h,120,['#ffffff','#e8c898'],10,50,0.25); }),
+ saturn: canvasTex(1024,512,function(g,w,h){ var bands=['#e8d8a8','#d8c898','#f0e0b8','#c8b888','#e0d0a0']; var y=0; for(var i=0;i<bands.length;i++){ g.fillStyle=bands[i]; var bh=h/bands.length*rnd(0.8,1.2); g.fillRect(0,y,w,bh); y+=bh; } }),
+ uranus: canvasTex(1024,512,function(g,w,h){ var gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#a8e8e8'); gr.addColorStop(.5,'#7ad0d8'); gr.addColorStop(1,'#5ab8c8'); g.fillStyle=gr; g.fillRect(0,0,w,h); blobs(g,w,h,60,['#ffffff','#b8f0f0'],20,80,0.2); }),
+ neptune: canvasTex(1024,512,function(g,w,h){ var gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#4a6ae8'); gr.addColorStop(.5,'#2a4ac8'); gr.addColorStop(1,'#1a3aa8'); g.fillStyle=gr; g.fillRect(0,0,w,h); blobs(g,w,h,80,['#ffffff','#6a8af8'],10,60,0.3); g.fillStyle='#1a2a7a'; g.beginPath(); g.ellipse(w*0.4,h*0.4,70,35,0,0,7); g.fill(); }),
+ ring: canvasTex(512,64,function(g,w,h){ g.clearRect(0,0,w,h); for(var x=0;x<w;x++){ var a=Math.sin(x*0.08)*0.25+Math.random()*0.35; g.fillStyle='rgba(230,210,160,'+a+')'; g.fillRect(x,0,1,h); } })
+};
+function glowTexture(rgb){
+  var c=document.createElement('canvas'); c.width=c.height=128; var g=c.getContext('2d');
+  var gr=g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba('+rgb+',1)'); gr.addColorStop(0.35,'rgba('+rgb+',0.5)'); gr.addColorStop(1,'rgba('+rgb+',0)');
+  g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
+}
+var goldGlow=glowTexture('255,230,160'), cyanGlow=glowTexture('150,220,255'), pinkGlow=glowTexture('255,170,220');
+function makeSprite(tex,scale,opacity){
+  var m=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:opacity||1,blending:THREE.AdditiveBlending,depthWrite:false});
+  var s=new THREE.Sprite(m); s.scale.set(scale,scale,1); return s;
+}
+
+/* ================= STARFIELD + SOLAR SYSTEM ================= */
+var starfieldPoints=null;
+(function(){
+  var N=5000,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),c=new THREE.Color();
+  for(var i=0;i<N;i++){ var r=rnd(400,1400),th=rnd(0,Math.PI*2),ph=Math.acos(rnd(-1,1));
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th); pos[i*3+1]=r*Math.cos(ph); pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+    c.setHSL(rnd(0.55,0.75),rnd(0,0.4),rnd(0.6,0.95)); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; siz[i]=rnd(0.6,2.4); }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('aColor',new THREE.BufferAttribute(col,3)); g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+  var mat=new THREE.ShaderMaterial({uniforms:{uSize:{value:2.4},uTex:{value:goldGlow}},
+    vertexShader:'attribute float aSize; attribute vec3 aColor; varying vec3 vColor; void main(){ vColor=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(aSize*uSize*(300.0/-mv.z),1.0,16.0); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'uniform sampler2D uTex; varying vec3 vColor; void main(){ vec4 t=texture2D(uTex,gl_PointCoord); gl_FragColor=vec4(vColor,t.a); }',
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  starfieldPoints=new THREE.Points(g,mat); scene.add(starfieldPoints);
+})();
+
+var solarGroup=new THREE.Group(); scene.add(solarGroup);
+var planetMeshes={}, orbitLines=[];
+PLANETS.forEach(function(p){
+  var mesh;
+  if(p.id==='sun'){
+    mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,48,48), new THREE.MeshBasicMaterial({map:TEX.sun}));
+    var glow=makeSprite(goldGlow,14,0.95); mesh.add(glow);
+    var glow2=makeSprite(goldGlow,26,0.4); mesh.add(glow2);
+  } else {
+    mesh=new THREE.Mesh(new THREE.SphereGeometry(p.size,40,40), new THREE.MeshStandardMaterial({map:TEX[p.id],roughness:0.85,metalness:0.05}));
+    if(p.id==='saturn'){
+      var ringTex=TEX.ring; ringTex.wrapS=THREE.RepeatWrapping;
+      var ring=new THREE.Mesh(new THREE.RingGeometry(p.size*1.4,p.size*2.4,64), new THREE.MeshBasicMaterial({map:ringTex,transparent:true,side:THREE.DoubleSide,opacity:0.9}));
+      ring.rotation.x=Math.PI/2.2; mesh.add(ring);
+    }
+    if(p.id==='earth'){
+      var cloud=new THREE.Mesh(new THREE.SphereGeometry(p.size*1.03,32,32), new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.18,roughness:1}));
+      mesh.add(cloud); mesh.userData.cloud=cloud;
+    }
+    var orbit=new THREE.Mesh(new THREE.RingGeometry(p.dist-0.04,p.dist+0.04,128), new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.14,side:THREE.DoubleSide}));
+    orbit.rotation.x=Math.PI/2; solarGroup.add(orbit); orbitLines.push(orbit);
+    mesh.position.set(p.dist,0,0);
+  }
+  mesh.userData.planet=p; mesh.userData.angle=Math.random()*Math.PI*2;
+  solarGroup.add(mesh); planetMeshes[p.id]=mesh;
+});
+/* Asteroid belt (decorative points between Mars & Jupiter) */
+(function(){
+  var N=1400,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),c=new THREE.Color(0xb8a898);
+  for(var i=0;i<N;i++){ var r=rnd(32,38),th=rnd(0,Math.PI*2);
+    pos[i*3]=Math.cos(th)*r; pos[i*3+1]=rnd(-0.8,0.8); pos[i*3+2]=Math.sin(th)*r;
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; siz[i]=rnd(0.5,1.6); }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('aColor',new THREE.BufferAttribute(col,3)); g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+  var mat=new THREE.ShaderMaterial({uniforms:{uSize:{value:2.0},uTex:{value:goldGlow}},
+    vertexShader:'attribute float aSize; attribute vec3 aColor; varying vec3 vColor; void main(){ vColor=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(aSize*uSize*(300.0/-mv.z),1.0,12.0); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'uniform sampler2D uTex; varying vec3 vColor; void main(){ vec4 t=texture2D(uTex,gl_PointCoord); gl_FragColor=vec4(vColor,t.a*0.8); }',
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  solarGroup.add(new THREE.Points(g,mat));
+})();
+/* Sunlight line (for Solstice Lab) */
+var sunLineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(22,0,0)]);
+var sunLine=new THREE.Line(sunLineGeo,new THREE.LineBasicMaterial({color:0xffdd66,transparent:true,opacity:0.5}));
+sunLine.visible=false; scene.add(sunLine);
+
+/* ================= SHIP (asteroid run) — vessels & pilots ================= */
+var ship=new THREE.Group();
+var vesselGroups={}, pilotGroups={};
+(function(){
+  var hullMat=new THREE.MeshStandardMaterial({color:0xe8ecf2,roughness:0.3,metalness:0.7});
+  var goldMat=new THREE.MeshStandardMaterial({color:0xe8c07a,roughness:0.4,metalness:0.5,emissive:0x664411});
+  var pinkMat=new THREE.MeshStandardMaterial({color:0xf9a8d4,roughness:0.35,metalness:0.4,emissive:0x441133});
+  var cyanMat=new THREE.MeshStandardMaterial({color:0x7dd3fc,roughness:0.3,metalness:0.4,emissive:0x113344});
+  function engineGlow(scale){ var e=makeSprite(goldGlow,scale,0.9); e.position.z=0.85; return e; }
+  // 🚀 Rocket "Comet"
+  var rocket=new THREE.Group();
+  var rb=new THREE.Mesh(new THREE.ConeGeometry(0.35,1.4,12),hullMat); rb.rotation.x=-Math.PI/2; rocket.add(rb);
+  var rw=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.08,0.5),goldMat); rw.position.z=0.5; rocket.add(rw);
+  var rf=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.5,0.4),goldMat); rf.position.set(0,0.25,0.5); rocket.add(rf);
+  rocket.add(engineGlow(1.2)); vesselGroups.rocket=rocket;
+  // 🛸 Saucer "Orbit"
+  var ufo=new THREE.Group();
+  var ub=new THREE.Mesh(new THREE.SphereGeometry(0.85,24,12),pinkMat); ub.scale.y=0.35; ufo.add(ub);
+  var ud=new THREE.Mesh(new THREE.SphereGeometry(0.4,20,14),cyanMat); ud.position.y=0.28; ufo.add(ud);
+  var ur=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.09,10,32),goldMat); ur.rotation.x=Math.PI/2; ufo.add(ur);
+  var ue=makeSprite(pinkGlow,1.4,0.8); ue.position.z=0.9; ufo.add(ue); vesselGroups.ufo=ufo;
+  // ⛵ Solar Sailer "Sunwing"
+  var sailer=new THREE.Group();
+  var sh=new THREE.Mesh(new THREE.ConeGeometry(0.22,1.1,8),goldMat); sh.rotation.x=-Math.PI/2; sailer.add(sh);
+  var sailGeo=new THREE.BufferGeometry();
+  sailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0.1,0.4, 0,1.5,1.1, 0,-0.1,1.1]),3));
+  sailGeo.computeVertexNormals();
+  var sail=new THREE.Mesh(sailGeo,new THREE.MeshBasicMaterial({color:0xffdd88,transparent:true,opacity:0.75,side:THREE.DoubleSide}));
+  sailer.add(sail);
+  var se=makeSprite(goldGlow,1.6,0.9); se.position.z=0.5; sailer.add(se); vesselGroups.sailer=sailer;
+  // ☄️ Comet Skimmer "Dart"
+  var skimmer=new THREE.Group();
+  var sb=new THREE.Mesh(new THREE.ConeGeometry(0.28,1.8,10),cyanMat); sb.rotation.x=-Math.PI/2; skimmer.add(sb);
+  var sw1=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.06,0.45),hullMat); sw1.position.set(0.55,0,0.45); sw1.rotation.y=0.5; skimmer.add(sw1);
+  var sw2=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.06,0.45),hullMat); sw2.position.set(-0.55,0,0.45); sw2.rotation.y=-0.5; skimmer.add(sw2);
+  skimmer.add(engineGlow(1.1)); vesselGroups.skimmer=skimmer;
+  // Pilots
+  var astro=new THREE.Group();
+  var helm=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,16),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.2}));
+  var visor=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,16),new THREE.MeshStandardMaterial({color:0x223344,roughness:0.1,metalness:0.8}));
+  visor.position.set(0,0.02,-0.1); astro.add(helm); astro.add(visor); astro.position.set(0,0.32,0.15); pilotGroups.astronaut=astro;
+  var eth=new THREE.Group();
+  var core=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,16),new THREE.MeshBasicMaterial({color:0xbff0ff}));
+  var aura=makeSprite(cyanGlow,1.0,0.9); eth.add(core); eth.add(aura); eth.position.set(0,0.4,0.1); pilotGroups.ethereal=eth;
+  var and=new THREE.Group();
+  var head=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.34,0.34),new THREE.MeshStandardMaterial({color:0x9aa4b2,roughness:0.4,metalness:0.7}));
+  var eyeL=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,0.02),new THREE.MeshBasicMaterial({color:0x7dd3fc})); eyeL.position.set(-0.09,0.03,-0.18);
+  var eyeR=eyeL.clone(); eyeR.position.x=0.09; and.add(head); and.add(eyeL); and.add(eyeR); and.position.set(0,0.36,0.1); pilotGroups.android=and;
+  ship.visible=false; scene.add(ship);
+})();
+function applyLoadout(){
+  while(ship.children.length) ship.remove(ship.children[0]);
+  var vg=vesselGroups[state.vessel]||vesselGroups.rocket;
+  ship.add(vg);
+  var pg=pilotGroups[state.being]||pilotGroups.astronaut;
+  ship.add(pg);
+  ship.userData.engine=vg.children[vg.children.length-1];
+}
+
+/* ================= STARDUST ================= */
+var dustGroup=new THREE.Group(); scene.add(dustGroup);
+var dustOrbs=[];
+function spawnDust(){
+  dustOrbs.forEach(function(o){ dustGroup.remove(o); }); dustOrbs=[];
+  PLANETS.forEach(function(p){
+    var n=(p.id==='sun')?3:3;
+    for(var i=0;i<n;i++){
+      var s=makeSprite(pinkGlow,1.6,1);
+      var base=p.id==='sun'?new THREE.Vector3(0,0,0):planetMeshes[p.id].position.clone();
+      var ang=rnd(0,Math.PI*2), rad=p.id==='sun'?rnd(5,7):rnd(3,5);
+      s.position.set(base.x+Math.cos(ang)*rad, rnd(-1.5,1.5), base.z+Math.sin(ang)*rad);
+      s.userData={planetId:p.id, collected:false, base:s.position.clone(), phase:rnd(0,7)};
+      dustGroup.add(s); dustOrbs.push(s);
+    }
+  });
+}
+function resetDust(){ spawnDust(); }
+spawnDust();
+
+/* ================= LABELS ================= */
+var labelsEl=document.getElementById('labels');
+var labelDefs=[];
+PLANETS.forEach(function(p){
+  var el=document.createElement('div'); el.className='label-pin';
+  el.innerHTML='<div class="tag" style="color:#'+new THREE.Color(p.color).getHexString()+'">'+p.icon+' '+p.name+'</div><div class="dot" style="background:#'+new THREE.Color(p.color).getHexString()+'"></div>';
+  labelsEl.appendChild(el); labelDefs.push({obj:planetMeshes[p.id],el:el});
+});
+var _v=new THREE.Vector3();
+function updateLabels(){
+  labelDefs.forEach(function(d){
+    if(asteroidMode){ d.el.style.opacity=0; return; }
+    d.obj.getWorldPosition(_v); _v.project(camera);
+    var behind=_v.z>1;
+    d.el.style.opacity=behind?0:1;
+    d.el.style.left=((_v.x*0.5+0.5)*innerWidth)+'px';
+    d.el.style.top=((-_v.y*0.5+0.5)*innerHeight-24)+'px';
+  });
+}
+
+/* ================= CAMERA FLY / WARP ================= */
+var flyAnim=null;
+function flyTo(pos,tgt,dur){
+  flyAnim={t0:performance.now(),dur:dur||2200,p0:camera.position.clone(),p1:new THREE.Vector3(pos[0],pos[1],pos[2]),g0:controls.target.clone(),g1:new THREE.Vector3(tgt[0],tgt[1],tgt[2])};
+}
+function ease(t){ return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+function updateFly(){
+  if(!flyAnim) return;
+  var t=Math.min(1,(performance.now()-flyAnim.t0)/flyAnim.dur),e=ease(t);
+  camera.position.lerpVectors(flyAnim.p0,flyAnim.p1,e);
+  controls.target.lerpVectors(flyAnim.g0,flyAnim.g1,e);
+  if(t>=1) flyAnim=null;
+}
+function planetPos(id){ var v=new THREE.Vector3(); planetMeshes[id].getWorldPosition(v); return v; }
+function warpTo(id){
+  if(asteroidMode) return;
+  if(id!=='earth' && lab.active){ lab.active=false; sunLine.visible=false; }
+  sfx('warp');
+  var p=PLANETS.filter(function(x){return x.id===id;})[0];
+  var wp=planetPos(id);
+  var d=p.id==='sun'?10:Math.max(5,p.size*3.2);
+  flyTo([wp.x+d*0.7,wp.y+d*0.5,wp.z+d*0.7],[wp.x,wp.y,wp.z],2400);
+  var firstVisit=!state.visited[id];
+  state.visited[id]=true; save();
+  if(firstVisit) addXP(10);
+  renderWarp(); renderMissions();
+  setTimeout(function(){ showPlanet(p,firstVisit); }, 900);
+}
+
+/* ================= UI: PANELS ================= */
+var rightPanel=document.getElementById('rightPanel');
+function openPanel(){ rightPanel.classList.remove('hidden'); rightPanel.classList.add('flex'); }
+function closeInfo(){ rightPanel.classList.add('hidden'); rightPanel.classList.remove('flex'); }
+window.closeInfo=closeInfo;
+function setInfo(kicker,title,sub,badges,body,facts,know){
+  document.getElementById('infoKicker').textContent=kicker;
+  document.getElementById('infoTitle').textContent=title;
+  document.getElementById('infoSub').textContent=sub;
+  document.getElementById('infoBody').textContent=body;
+  document.getElementById('infoDidYouKnow').textContent=know;
+  document.getElementById('infoBadge').innerHTML=(badges||[]).map(function(b){ return '<span class="text-[10px] font-grotesk px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/70">'+b+'</span>'; }).join('');
+  document.getElementById('infoFacts').innerHTML=(facts||[]).map(function(f){ return '<div class="flex justify-between gap-3 text-xs border-b border-white/5 pb-2"><span class="text-white/45 font-grotesk">'+f[0]+'</span><span class="text-white/85 font-medium text-right">'+f[1]+'</span></div>'; }).join('');
+  document.getElementById('infoExtra').innerHTML='';
+  document.getElementById('infoActions').innerHTML='';
+  openPanel(); rightPanel.scrollTop=0;
+}
+function showWelcome(){
+  setInfo('Mission briefing','Welcome, Explorer','December solstice season · 2026',
+    ['☀️ Solstice: 21 Dec','☄️ Geminids: 14 Dec','🌍 Perihelion: 3 Jan'],
+    'Earth is approaching its December Solstice — the longest day of the year in the Southern Hemisphere. Your mission: explore all 9 worlds, master the quizzes, collect stardust, survive the asteroid belt, and decode the Solstice Lab.',
+    [['Goal','Visit all 9 worlds'],['Quiz','27 questions'],['Stardust','32 orbs'],['Finale','60s asteroid run']],
+    'In December, Earth is actually closest to the Sun — yet it\'s summer in Johannesburg. The secret is tilt, not distance. You\'ll prove it in the Solstice Lab!');
+  var acts=document.getElementById('infoActions');
+  acts.innerHTML='<button class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="warpTo(\'earth\')">Start at Earth</button><button class="btn-ghost rounded-lg py-3 text-xs font-grotesk w-full" onclick="openSolsticeLab()">Open Solstice Lab</button>';
+}
+function showPlanet(p,firstVisit){
+  setInfo(p.icon+' '+p.type, p.name, 'Orbit: '+p.period,
+    [p.type,'Year: '+p.period],
+    p.fact,
+    [['Type',p.type],['Orbital period',p.period],['Visited', state.visited[p.id]?'✓ Yes':'—']],
+    p.know);
+  var acts=document.getElementById('infoActions');
+  var quizDone=state.quizzesDone[p.id];
+  acts.innerHTML=
+    '<button class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="startQuiz(\''+p.id+'\')">'+(quizDone?'Replay quiz':'Take the quiz (+45 XP)')+'</button>'+
+    '<p class="text-[11px] text-white/50 text-center font-grotesk">✨ '+dustOrbs.filter(function(o){return o.userData.planetId===p.id&&!o.userData.collected;}).length+' stardust orbs nearby — click them to collect!</p>';
+  if(firstVisit) toast(p.icon+' Welcome to '+p.name+'! +10 XP');
+}
+
+/* ================= MISSIONS & WARP MENU ================= */
+var MISSIONS=[
+ {id:'visit', name:'Visit all 9 worlds', icon:'🪐', target:9, get:function(){ return Object.keys(state.visited).length; }},
+ {id:'quiz', name:'Complete all 9 quizzes', icon:'🧠', target:9, get:function(){ return Object.keys(state.quizzesDone).filter(function(k){ return k!=='solstice'; }).length; }},
+ {id:'dust', name:'Collect 20 stardust', icon:'✨', target:20, get:function(){ return Math.min(20,state.dust); }},
+ {id:'asteroid', name:'Survive the Asteroid Run', icon:'☄️', target:1, get:function(){ return state.asteroidDone?1:0; }},
+ {id:'solstice', name:'Master the Solstice Lab', icon:'☀️', target:1, get:function(){ return state.solsticeDone?1:0; }},
+];
+function renderMissions(){
+  var el=document.getElementById('missionList');
+  el.innerHTML=MISSIONS.map(function(m){
+    var cur=m.get(), done=cur>=m.target;
+    return '<div class="glass-light rounded-xl p-2.5 '+(done?'mission-done':'')+'">'+
+      '<div class="flex items-center gap-2"><span>'+m.icon+'</span><span class="text-xs font-medium flex-1">'+m.name+'</span><span class="text-[10px] font-grotesk '+(done?'text-green-400':'text-white/50')+'">'+(done?'✓':cur+'/'+m.target)+'</span></div>'+
+      '<div class="progress-bar mt-2"><div class="progress-fill" style="width:'+Math.min(100,cur/m.target*100)+'%"></div></div></div>';
+  }).join('');
+}
+function renderWarp(){
+  var el=document.getElementById('warpList');
+  el.innerHTML=PLANETS.map(function(p){
+    var v=state.visited[p.id];
+    return '<button class="warp-btn flex items-center gap-2.5 p-2 rounded-xl border border-white/5 text-left '+(v?'visited':'')+'" onclick="warpTo(\''+p.id+'\')">'+
+      '<span class="w-3 h-3 rounded-lg flex-shrink-0" style="background:#'+new THREE.Color(p.color).getHexString()+';box-shadow:0 0 8px #'+new THREE.Color(p.color).getHexString()+'"></span>'+
+      '<span class="text-xs flex-1">'+p.icon+' '+p.name+'</span>'+(v?'<span class="text-green-400 text-xs">✓</span>':'<span class="text-white/30 text-xs">›</span>')+'</button>';
+  }).join('');
+}
+window.warpTo=warpTo;
+document.getElementById('menuBtn').onclick=function(){ document.getElementById('leftPanel').classList.toggle('open'); };
+
+/* ================= QUIZ ================= */
+var quizState={planet:null,idx:0,answered:false,correct:0};
+function startQuiz(id){
+  var p=PLANETS.filter(function(x){return x.id===id;})[0];
+  quizState={planet:p,idx:0,answered:false,correct:0};
+  document.getElementById('quizTitle').textContent=p.icon+' '+p.name+' Quiz';
+  document.getElementById('quizModal').classList.remove('hidden'); document.getElementById('quizModal').classList.add('flex');
+  renderQuizQ();
+}
+function renderQuizQ(){
+  var body=document.getElementById('quizBody'), p=quizState.planet, q=p.quiz[quizState.idx];
+  document.getElementById('quizProgress').style.width=(quizState.idx/p.quiz.length*100)+'%';
+  quizState.answered=false;
+  body.innerHTML='<p class="text-[11px] font-grotesk text-white/45">QUESTION '+(quizState.idx+1)+' OF '+p.quiz.length+'</p>'+
+    '<p class="font-grotesk font-semibold text-lg mt-2 leading-snug">'+q.q+'</p>'+
+    '<div class="flex flex-col gap-2 mt-4">'+q.o.map(function(o,i){ return '<button class="quiz-opt text-left border border-white/10 rounded-xl px-4 py-3 text-sm" onclick="answerQ('+i+',this)"><span class="text-[#ff6b1a] font-grotesk mr-2">'+'ABCD'[i]+'.</span>'+o+'</button>'; }).join('')+'</div>'+
+    '<div id="quizWhy" class="hidden mt-4 glass-light rounded-xl p-3.5 text-xs text-white/70 leading-relaxed"></div>'+
+    '<button id="quizNext" class="hidden btn-gold w-full rounded-xl py-3 text-xs font-grotesk mt-4" onclick="nextQ()">'+(quizState.idx===p.quiz.length-1?'See Results':'Next Question →')+'</button>';
+}
+function answerQ(i,el){
+  if(quizState.answered) return; quizState.answered=true;
+  var q=quizState.planet.quiz[quizState.idx], btns=el.parentElement.children;
+  btns[q.a].classList.add('correct');
+  if(i===q.a){ quizState.correct++; state.quizCorrect++; sfx('correct'); addXP(15); }
+  else { el.classList.add('wrong'); sfx('wrong'); }
+  save();
+  var why=document.getElementById('quizWhy'); why.textContent='💡 '+q.w; why.classList.remove('hidden');
+  document.getElementById('quizNext').classList.remove('hidden');
+}
+function nextQ(){
+  quizState.idx++;
+  if(quizState.idx>=quizState.planet.quiz.length) finishQuiz(); else renderQuizQ();
+}
+function finishQuiz(){
+  var p=quizState.planet, c=quizState.correct;
+  document.getElementById('quizProgress').style.width='100%';
+  var first=!state.quizzesDone[p.id];
+  state.quizzesDone[p.id]=true; save();
+  if(first) addBadge('quiz-'+p.id, p.name+' Scholar', p.icon);
+  renderMissions(); refreshHUD();
+  var msg=c===3?'🌟 Perfect score! Cosmic genius!':c===2?'⭐ Great work!':c===1?'🌠 Good effort — try again for perfection!':'💪 Keep exploring and retry!';
+  document.getElementById('quizBody').innerHTML='<div class="text-center py-4"><p class="font-display text-5xl gold-text font-black">'+c+' / 3</p><p class="mt-3 text-white/70">'+msg+'</p>'+
+    '<div class="flex gap-2 justify-center mt-6"><button class="btn-gold rounded-lg px-6 py-3 text-xs font-grotesk" onclick="closeQuiz()">Continue exploring</button></div></div>';
+  if(c>=2){ burst(innerWidth/2,innerHeight/2); sfx('win'); }
+}
+window.startQuiz=startQuiz; window.answerQ=answerQ; window.nextQ=nextQ;
+window.closeQuiz=function(){ document.getElementById('quizModal').classList.add('hidden'); document.getElementById('quizModal').classList.remove('flex'); };
+
+/* ================= SOLSTICE LAB ================= */
+var lab={active:false, tiltMoved:false, dateMoved:false, day:355};
+function openSolsticeLab(){
+  if(asteroidMode) return;
+  lab.active=true; sfx('warp');
+  warpTo('earth');
+  setTimeout(function(){
+    setInfo('Interactive lab','Solstice Lab','Why December is summer down under',
+      ['Tilt: 23.5°','Solstice: 21 Dec','Declination: -23.44°'],
+      'Earth\'s axis is tilted 23.5° toward/away from the Sun as it orbits. On 21 December the South Pole leans toward the Sun — the Southern Hemisphere gets its longest day (summer), while the North gets its shortest (winter). Slide the date and tilt to see it happen!',
+      [['Solstice','21 December'],['Tilt','23.5°'],['Geminids peak','14 December'],['Perihelion','3 January']],
+      'Johannesburg gets ~14 hours of daylight at the December Solstice, while London gets only ~7.5 hours. Same Earth, same Sun — just tilt!');
+    var ex=document.getElementById('infoExtra');
+    ex.innerHTML='<div class="glass-light rounded-lg p-3.5 flex flex-col gap-3">'+
+      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">📅 Date</span><span id="labDate" class="text-[#ff6b1a]">21 Dec</span></div>'+
+      '<input id="labDateSlider" type="range" min="305" max="395" value="355" class="w-full mt-2" oninput="labDateChange(this.value)"></div>'+
+      '<div><div class="flex justify-between text-[11px] font-grotesk"><span class="text-white/60">🔄 Axial tilt</span><span id="labTilt" class="text-[#ff6b1a]">23.5°</span></div>'+
+      '<input id="labTiltSlider" type="range" min="0" max="35" step="0.5" value="23.5" class="w-full mt-2" oninput="labTiltChange(this.value)"></div>'+
+      '<div class="grid grid-cols-2 gap-2 text-center text-[11px] font-grotesk">'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Sun declination</p><p id="labDecl" class="text-white font-bold text-sm mt-0.5">—</p></div>'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Day length · Johannesburg</p><p id="labJhb" class="text-[#ff6b1a] font-bold text-sm mt-0.5">—</p></div>'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Day length · London</p><p id="labLon" class="text-white font-bold text-sm mt-0.5">—</p></div>'+
+      '<div class="bg-white/5 rounded-xl p-2"><p class="text-white/45">Season (S. Hemisphere)</p><p id="labSeason" class="text-green-300 font-bold text-sm mt-0.5">—</p></div></div>'+
+      '<button id="labQuizBtn" class="btn-gold rounded-lg py-3 text-xs font-grotesk w-full" onclick="startSolsticeQuiz()">Take the Solstice quiz</button></div>';
+    sunLine.visible=true;
+    labDateChange(355); labTiltChange(23.5);
+  }, 900);
+}
+function dayOfYearToLabel(d){ var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; var md=[31,28,31,30,31,30,31,31,30,31,30,31]; var m=0; while(d>md[m]){ d-=md[m]; m++; } return d+' '+months[m]; }
+function declination(day){ return -23.44*Math.cos(2*Math.PI*(day+10)/365); }
+function dayLength(latDeg,declDeg){
+  var lat=latDeg*Math.PI/180, dec=declDeg*Math.PI/180;
+  var cosH=-Math.tan(lat)*Math.tan(dec); cosH=Math.max(-1,Math.min(1,cosH));
+  return 2*Math.acos(cosH)*180/Math.PI/15;
+}
+function labDateChange(v){
+  lab.day=parseInt(v); lab.dateMoved=true;
+  var decl=declination(lab.day);
+  document.getElementById('labDate').textContent=dayOfYearToLabel(lab.day);
+  document.getElementById('labDecl').textContent=decl.toFixed(1)+'°';
+  document.getElementById('labJhb').textContent=dayLength(-26.2,decl).toFixed(1)+' h';
+  document.getElementById('labLon').textContent=dayLength(51.5,decl).toFixed(1)+' h';
+  document.getElementById('labSeason').textContent=decl<-10?'☀️ Summer':decl>10?'❄️ Winter':'🍂 Spring/Autumn';
+  var earth=planetMeshes['earth'];
+  var ang=(lab.day-80)/365*Math.PI*2; // Mar equinox ~ day 80 at angle 0
+  earth.position.set(Math.cos(ang)*22,0,Math.sin(ang)*22);
+  sunLineGeo.setFromPoints([new THREE.Vector3(0,0,0),earth.position.clone()]);
+  checkLabReady();
+}
+function labTiltChange(v){
+  lab.tiltMoved=true;
+  document.getElementById('labTilt').textContent=parseFloat(v).toFixed(1)+'°';
+  planetMeshes['earth'].rotation.z=parseFloat(v)*Math.PI/180;
+  checkLabReady();
+}
+function checkLabReady(){
+  var btn=document.getElementById('labQuizBtn');
+  if(btn && lab.tiltMoved && lab.dateMoved) btn.textContent='Take the Solstice quiz ✓';
+}
+window.openSolsticeLab=openSolsticeLab; window.labDateChange=labDateChange; window.labTiltChange=labTiltChange;
+window.startSolsticeQuiz=function(){
+  quizState={planet:{id:'solstice',name:'Solstice',icon:'☀️',quiz:SOLSTICE_QUIZ},idx:0,answered:false,correct:0};
+  document.getElementById('quizTitle').textContent='☀️ Solstice Quiz';
+  document.getElementById('quizModal').classList.remove('hidden'); document.getElementById('quizModal').classList.add('flex');
+  renderQuizQ();
+  var origFinish=finishQuiz;
+  // hook: when solstice quiz finishes, mark lab done
+  quizState.onFinish=function(){
+    if(!state.solsticeDone){ state.solsticeDone=true; save(); addBadge('solstice','Solstice Master','☀️'); addXP(50); renderMissions(); }
+  };
+};
+// wrap finishQuiz to call onFinish
+var _finishQuiz=finishQuiz;
+finishQuiz=function(){ if(quizState.onFinish) quizState.onFinish(); _finishQuiz(); };
+
+/* ================= ASTEROID RUN ================= */
+var asteroidMode=false, run={time:60,lives:3,rocks:[],orbs:[],shake:0,keys:{},speed:14,spawnT:0};
+var rockGeo=new THREE.IcosahedronGeometry(1,0);
+var rockMat=new THREE.MeshStandardMaterial({color:0x9a8a7a,roughness:0.9,flatShading:true});
+function startAsteroidRun(){
+  if(asteroidMode) return;
+  ensureAudio(); sfx('warp');
+  var st=getStats();
+  asteroidMode=true; run={time:60,lives:st.shields,rocks:[],orbs:[],shake:0,keys:{},speed:14*st.speedMul,spawnT:0,magnet:st.magnet,dustXP:st.dustXP};
+  controls.enabled=false; applyLoadout(); ship.visible=true;
+  camera.position.set(0,2,0); controls.target.set(0,2,-10);
+  document.getElementById('asteroidHud').classList.remove('hidden'); document.getElementById('asteroidHud').classList.add('flex');
+  document.getElementById('runTimer').textContent='60'; document.getElementById('runLives').textContent=st.shields;
+  setInfo('Mini-game','Asteroid Run','Survive 60 seconds!',
+    ['🛡️ 3 shields','✨ Grab stardust','⌨️ WASD / Arrows'],
+    'Steer with WASD or arrow keys. Dodge the rocks — each hit costs a shield. Collect stardust for bonus XP. Survive the full 60 seconds to earn the Asteroid Ace badge!',
+    [['Duration','60 seconds'],['Shields','3'],['Reward','+100 XP + badge']],
+    'The real asteroid belt sits between Mars and Jupiter — most asteroids are smaller than a city, but a few are hundreds of kilometres wide!');
+  toast('Asteroid run started — good luck, pilot');
+}
+function endAsteroidRun(survived){
+  asteroidMode=false; controls.enabled=true; ship.visible=false;
+  run.rocks.forEach(function(r){ scene.remove(r); }); run.rocks=[];
+  run.orbs.forEach(function(o){ scene.remove(o); }); run.orbs=[];
+  document.getElementById('asteroidHud').classList.add('hidden'); document.getElementById('asteroidHud').classList.remove('flex');
+  if(survived){
+    if(!state.asteroidDone){ state.asteroidDone=true; save(); addBadge('asteroid','Asteroid Ace','☄️'); addXP(100); }
+    else addXP(25);
+    renderMissions(); burst(innerWidth/2,innerHeight/2); sfx('win');
+    toast('You survived the belt — +100 XP');
+  } else if(survived===false){
+    toast('Run ended — warp back and try again');
+  }
+  flyTo([55,38,55],[0,0,0],2000);
+}
+window.startAsteroidRun=startAsteroidRun; window.endAsteroidRun=endAsteroidRun;
+addEventListener('keydown',function(e){ run.keys[e.key.toLowerCase()]=true; });
+addEventListener('keyup',function(e){ run.keys[e.key.toLowerCase()]=false; });
+function updateAsteroidRun(dt){
+  if(!asteroidMode) return;
+  run.time-=dt;
+  document.getElementById('runTimer').textContent=Math.max(0,Math.ceil(run.time));
+  if(run.time<=0){ endAsteroidRun(true); return; }
+  run.speed=(14+ (60-run.time)*0.25)*getStats().speedMul;
+  // steer
+  var steer=10*dt;
+  if(run.keys['a']||run.keys['arrowleft']) camera.position.x-=steer;
+  if(run.keys['d']||run.keys['arrowright']) camera.position.x+=steer;
+  if(run.keys['w']||run.keys['arrowup']) camera.position.y+=steer;
+  if(run.keys['s']||run.keys['arrowdown']) camera.position.y-=steer;
+  camera.position.x=Math.max(-9,Math.min(9,camera.position.x));
+  camera.position.y=Math.max(-5,Math.min(7,camera.position.y));
+  camera.position.z-=run.speed*dt;
+  controls.target.set(camera.position.x,camera.position.y,camera.position.z-10);
+  camera.lookAt(controls.target);
+  // ship follows camera
+  ship.position.copy(camera.position); ship.position.z-=2.2;
+  ship.rotation.z=-((run.keys['a']?1:0)-(run.keys['d']?1:0))*0.4;
+  ship.rotation.x=((run.keys['w']?1:0)-(run.keys['s']?1:0))*0.3;
+  ship.userData.engine.scale.setScalar(1+Math.random()*0.4);
+  // spawn
+  run.spawnT-=dt;
+  if(run.spawnT<=0){
+    run.spawnT=Math.max(0.25,0.8-(60-run.time)*0.008);
+    var rock=new THREE.Mesh(rockGeo,rockMat);
+    rock.position.set(camera.position.x+rnd(-11,11),camera.position.y+rnd(-6,6),camera.position.z-rnd(70,95));
+    rock.scale.setScalar(rnd(0.8,2.2)); rock.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));
+    scene.add(rock); run.rocks.push(rock);
+    if(Math.random()<0.35){
+      var orb=makeSprite(pinkGlow,1.8,1);
+      orb.position.set(camera.position.x+rnd(-8,8),camera.position.y+rnd(-4,4),camera.position.z-rnd(60,85));
+      orb.userData={runOrb:true}; scene.add(orb); run.orbs.push(orb);
+    }
+  }
+  // update rocks
+  for(var i=run.rocks.length-1;i>=0;i--){
+    var r=run.rocks[i]; r.rotation.x+=dt*0.8; r.rotation.y+=dt*0.6;
+    if(r.position.z>camera.position.z+8){ scene.remove(r); run.rocks.splice(i,1); continue; }
+    if(r.position.distanceTo(camera.position)<2.4){
+      scene.remove(r); run.rocks.splice(i,1);
+      run.lives--; document.getElementById('runLives').textContent=run.lives;
+      run.shake=0.4; sfx('hit');
+      var f=document.getElementById('flashRed'); f.style.opacity=1; setTimeout(function(){ f.style.opacity=0; },180);
+      if(run.lives<=0){ endAsteroidRun(false); return; }
+    }
+  }
+  for(var j=run.orbs.length-1;j>=0;j--){
+    var o=run.orbs[j];
+    if(o.position.z>camera.position.z+8){ scene.remove(o); run.orbs.splice(j,1); continue; }
+    if(o.position.distanceTo(camera.position)<run.magnet){
+      scene.remove(o); run.orbs.splice(j,1);
+      state.dust++; save(); refreshHUD(); renderMissions(); sfx('collect'); addXP(run.dustXP);
+      toast('Stardust collected ('+state.dust+'/32)');
+    }
+  }
+  if(run.shake>0){ run.shake-=dt; camera.position.x+=rnd(-0.3,0.3); camera.position.y+=rnd(-0.3,0.3); }
+}
+
+/* ================= PICKING (planets + stardust) ================= */
+var raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+var pickables=[];
+PLANETS.forEach(function(p){ pickables.push(planetMeshes[p.id]); });
+function pick(e){
+  pointer.x=(e.clientX/innerWidth)*2-1; pointer.y=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  var hits=raycaster.intersectObjects(pickables.concat(dustOrbs),false);
+  return hits.length?hits[0]:null;
+}
+var downPos=null;
+renderer.domElement.addEventListener('pointerdown',function(e){ downPos=[e.clientX,e.clientY]; });
+renderer.domElement.addEventListener('pointerup',function(e){
+  if(!downPos) return;
+  var moved=Math.hypot(e.clientX-downPos[0],e.clientY-downPos[1]); downPos=null;
+  if(moved>6||asteroidMode) return;
+  var hit=pick(e); if(!hit) return;
+  if(hit.object.userData.planet){ warpTo(hit.object.userData.planet.id); }
+  else if(hit.object.userData.planetId && !hit.object.userData.collected){
+    hit.object.userData.collected=true; dustGroup.remove(hit.object);
+    state.dust++; save(); refreshHUD(); renderMissions(); sfx('collect'); addXP(getStats().dustXP);
+    burst(e.clientX,e.clientY);
+    toast('Stardust collected ('+state.dust+'/32)');
+  }
+});
+
+/* ================= TOAST + CONFETTI ================= */
+var toastEl=document.createElement('div');
+toastEl.className='fixed left-1/2 top-[110px] z-[60] glass rounded-lg px-5 py-2.5 text-xs font-grotesk pop-in';
+toastEl.style.transform='translateX(-50%)'; toastEl.style.display='none';
+document.body.appendChild(toastEl);
+var toastT=null;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.style.display='block';
+  clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.style.display='none'; },2600);
+}
+var cCanvas=document.getElementById('confetti'), cCtx=cCanvas.getContext('2d'), confetti=[];
+function sizeConfetti(){ cCanvas.width=innerWidth; cCanvas.height=innerHeight; }
+sizeConfetti();
+function burst(x,y){
+  var colors=['#e8c07a','#7dd3fc','#f9a8d4','#4ade80','#ffffff'];
+  for(var i=0;i<70;i++) confetti.push({x:x,y:y,vx:rnd(-7,7),vy:rnd(-9,2),s:rnd(3,7),c:colors[Math.floor(Math.random()*colors.length)],life:rnd(50,110),rot:rnd(0,7)});
+}
+function updateConfetti(){
+  cCtx.clearRect(0,0,cCanvas.width,cCanvas.height);
+  for(var i=confetti.length-1;i>=0;i--){
+    var p=confetti[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.rot+=0.1; p.life--;
+    cCtx.save(); cCtx.translate(p.x,p.y); cCtx.rotate(p.rot); cCtx.fillStyle=p.c; cCtx.globalAlpha=Math.min(1,p.life/40);
+    cCtx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); cCtx.restore();
+    if(p.life<=0) confetti.splice(i,1);
+  }
+}
+
+/* ================= DECEMBER SKY ================= */
+function updateSky(){
+  var now=new Date();
+  var solstice=Date.UTC(2026,11,21,15,3,0), geminids=Date.UTC(2026,11,14,0,0,0);
+  function cd(target){
+    var diff=target-now.getTime();
+    if(diff<0) return 'passed!';
+    var d=Math.floor(diff/86400000), h=Math.floor(diff%86400000/3600000);
+    return d+'d '+h+'h';
+  }
+  document.getElementById('skySolstice').textContent=cd(solstice);
+  document.getElementById('skyGeminids').textContent=cd(geminids);
+  var start=new Date(now.getFullYear(),0,0), doy=Math.floor((now-start)/86400000);
+  document.getElementById('skyDecl').textContent=declination(doy).toFixed(1)+'°';
+}
+
+/* ================= QUALITY ================= */
+var quality='4K';
+window.toggleQuality=function(){
+  quality=quality==='4K'?'Balanced':'4K';
+  if(quality==='4K'){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.toneMappingExposure=1.15; document.getElementById('qualityBtn').textContent='4K ✨'; }
+  else { renderer.setPixelRatio(1); renderer.toneMappingExposure=1.0; document.getElementById('qualityBtn').textContent='Balanced'; }
+  toast('Render quality: '+quality);
+};
+
+/* ================= WIN CHECK ================= */
+var winShown=false;
+function checkWin(){
+  if(winShown) return;
+  var all=MISSIONS.every(function(m){ return m.get()>=m.target; });
+  if(all){
+    winShown=true; addBadge('explorer','Cosmic Explorer','🏆'); sfx('win');
+    document.getElementById('winXp').textContent=state.xp;
+    document.getElementById('winDust').textContent=state.dust;
+    document.getElementById('winQuiz').textContent=state.quizCorrect;
+    document.getElementById('winBadges').innerHTML=Object.keys(state.badges).map(function(k){ var b=state.badges[k]; return '<span class="text-[10px] font-grotesk px-3 py-1.5 rounded-lg bg-white/5 border border-[#ff6b1a]/40 text-[#ff6b1a]">'+b.icon+' '+b.name+'</span>'; }).join('');
+    var w=document.getElementById('winScreen'); w.classList.remove('hidden'); w.classList.add('flex');
+    burst(innerWidth/2,innerHeight/3); setTimeout(function(){ burst(innerWidth/3,innerHeight/3); },300);
+  }
+}
+window.keepExploring=function(){ document.getElementById('winScreen').classList.add('hidden'); document.getElementById('winScreen').classList.remove('flex'); };
+
+/* ================= START ================= */
+var gameStarted=false;
+window.startGame=function(showHow){
+  ensureAudio(); sfx('win');
+  if(showHow){ document.getElementById('startScreen').style.display='flex'; document.getElementById('howTo').classList.remove('hidden'); return; }
+  document.getElementById('startScreen').style.display='none';
+  if(gameStarted){ toast('Welcome back, Explorer'); return; }
+  gameStarted=true;
+  showWelcome(); refreshHUD(); renderMissions(); renderWarp(); renderLoadout(); updateSky();
+  setInterval(updateSky,60000);
+  toast('Mission started — warp to Earth to begin');
+};
+
+/* ================= MAIN LOOP ================= */
+var clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  updateFly();
+  if(!asteroidMode){
+    PLANETS.forEach(function(p){
+      var m=planetMeshes[p.id];
+      if(p.id==='sun'){ m.rotation.y+=dt*0.02; return; }
+      if(!lab.active||p.id!=='earth'){ m.userData.angle+=dt*0.06*p.speed; m.position.set(Math.cos(m.userData.angle)*p.dist,0,Math.sin(m.userData.angle)*p.dist); }
+      m.rotation.y+=dt*0.3*p.speed;
+      if(m.userData.cloud) m.userData.cloud.rotation.y+=dt*0.05;
+    });
+    dustOrbs.forEach(function(o){
+      if(o.userData.collected) return;
+      o.position.y=o.userData.base.y+Math.sin(t*2+o.userData.phase)*0.4;
+      var s=1.4+Math.sin(t*3+o.userData.phase)*0.3; o.scale.set(s,s,1);
+    });
+  }
+  updateAsteroidRun(dt);
+  if(asteroidMode && starfieldPoints) starfieldPoints.position.copy(camera.position);
+  if(!asteroidMode){ controls.update(); if(starfieldPoints) starfieldPoints.position.set(0,0,0); }
+  updateLabels(); updateConfetti();
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',function(){
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); sizeConfetti();
+});
+addEventListener('keydown',function(e){
+  if(e.key==='Escape'){ closeInfo(); closeQuiz(); if(asteroidMode) endAsteroidRun(false); }
+});
+
+renderLoadout(); applyLoadout();
+
+/* Loader sequence */
+var loadSteps=['Painting planets in 4K…','Winding orbits…','Scattering stardust…','Loading December sky…','Ready'];
+var li=0;
+var loadInt=setInterval(function(){
+  li++; document.getElementById('loadFill').style.width=Math.min(100,15+li*28)+'%';
+  document.getElementById('loadText').textContent=loadSteps[Math.min(li,loadSteps.length-1)];
+  if(li>=4){ clearInterval(loadInt); setTimeout(function(){ var l=document.getElementById('loader'); l.style.opacity=0; setTimeout(function(){ l.remove(); },500); },350); }
+},420);
+})();
+</script>
+</body>
+</html>
