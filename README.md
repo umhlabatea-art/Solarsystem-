@@ -9,7 +9,7 @@ An interactive educational website that recreates the 3D solar-system simulation
 | File | What it is |
 |---|---|
 | `index.html` | **Milky Way Explorer** — fly through our galaxy (Sagittarius A*, spiral arms, the Sun's 230M-year orbit) |
-| `game.html` | **Solstice Odyssey** — a full edutainment game: explore all 9 worlds, 27 quiz questions, 32 stardust, a 60s asteroid run, and a December Solstice Lab — rendered in up to 4K |
+| `game.html` | **Solstice Odyssey** — a full edutainment game: choose your **being** (Astronaut / Ethereal / Android) and **transmutation vessel** (Rocket / Saucer / Solar Sailer / Comet Skimmer), explore all 9 worlds, 27 quiz questions, 32 stardust, a 60s asteroid run, and a December Solstice Lab — rendered in up to 4K |
 
 ## How to run it (pick one)
 

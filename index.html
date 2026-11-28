@@ -132,9 +132,13 @@ window.addEventListener('load', function(){
       <span class="w-px h-3 bg-white/20"></span>
       <span id="hudFps">60 FPS</span>
     </div>
-    <button onclick="openQuiz()" class="btn-gold rounded-full px-5 py-2.5 text-xs font-grotesk">🧠 Take the Quiz</button>
+    <a href="game.html" class="btn-gold rounded-full px-5 py-2.5 text-xs font-grotesk inline-block">🎮 Play Solstice Odyssey</a>
+    <button onclick="openQuiz()" class="btn-ghost rounded-full px-5 py-2.5 text-xs font-grotesk">🧠 Take the Quiz</button>
   </div>
-  <button onclick="openQuiz()" class="md:hidden btn-gold rounded-full px-4 py-2 text-xs">Quiz</button>
+  <div class="flex gap-2 md:hidden">
+    <a href="game.html" class="btn-gold rounded-full px-4 py-2 text-xs inline-block">🎮 Game</a>
+    <button onclick="openQuiz()" class="btn-gold rounded-full px-4 py-2 text-xs">Quiz</button>
+  </div>
 </header>
 
 <!-- LEFT PANEL : TOUR -->
