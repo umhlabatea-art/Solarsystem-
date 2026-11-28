@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Milky Way — Interactive Galaxy Explorer</title>
+<meta name="description" content="Fly through our Milky Way galaxy. Explore Sagittarius A*, spiral arms, and our Sun's 230-million-year orbit in an interactive 3D educational experience."/>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e8c07a;--gold2:#f5d99a;--cyan:#7dd3fc;--bg:#030712}
+*{scrollbar-width:thin;scrollbar-color:rgba(232,192,122,.35) transparent}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:rgba(232,192,122,.3);border-radius:99px}
+body{font-family:'Inter',sans-serif;background:var(--bg);overflow:hidden}
+.font-display{font-family:'Cinzel',serif}
+.font-grotesk{font-family:'Space Grotesk',sans-serif}
+.glass{background:rgba(8,12,28,.72);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.09)}
+.glass-light{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08)}
+.gold-text{background:linear-gradient(135deg,#f5d99a 0%,#e8c07a 45%,#b8934a 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.btn-gold{background:linear-gradient(135deg,#e8c07a,#c9a45c);color:#1a1206;font-weight:600;transition:.25s}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(232,192,122,.35)}
+.btn-ghost{border:1px solid rgba(255,255,255,.15);transition:.2s}
+.btn-ghost:hover,.btn-ghost.active{background:rgba(232,192,122,.15);border-color:rgba(232,192,122,.5);color:var(--gold2)}
+.chip{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.label-pin{position:absolute;transform:translate(-50%,-130%);pointer-events:none;white-space:nowrap;transition:opacity .3s}
+.label-pin .dot{width:7px;height:7px;border-radius:50%;margin:4px auto 0;box-shadow:0 0 10px currentColor}
+.label-pin .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:rgba(3,7,18,.8);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+@keyframes pulseGlow{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .6s ease both}
+.tour-item{transition:.25s;cursor:pointer}
+.tour-item:hover{background:rgba(255,255,255,.06)}
+.tour-item.active{background:rgba(232,192,122,.12);border-color:rgba(232,192,122,.45)!important}
+.tour-item.active .tour-num{background:var(--gold);color:#1a1206}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:99px;background:rgba(255,255,255,.15);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid #fff3;box-shadow:0 0 12px rgba(232,192,122,.6)}
+.toggle{width:38px;height:20px;border-radius:99px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:.25s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s}
+.toggle.on{background:var(--gold)}
+.toggle.on::after{left:21px;background:#1a1206}
+.progress-bar{height:3px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--cyan));transition:width .6s ease}
+.quiz-opt{transition:.2s;cursor:pointer}
+.quiz-opt:hover{border-color:rgba(232,192,122,.5);background:rgba(232,192,122,.06)}
+.quiz-opt.correct{border-color:#4ade80!important;background:rgba(74,222,128,.12)!important}
+.quiz-opt.wrong{border-color:#f87171!important;background:rgba(248,113,113,.12)!important}
+#tooltip{pointer-events:none;transition:opacity .15s}
+@media(max-width:900px){#leftPanel{display:none}#leftPanel.open{display:flex;position:fixed;inset:auto 12px 90px 12px;z-index:40;max-height:55vh}}
+@media(max-width:640px){#infoPanel{left:12px;right:12px;width:auto!important;top:auto!important;bottom:92px;max-height:42vh}}
+</style>
+<!-- 3D engine (UMD build — works when double-clicked AND via local server) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// If the 3D engine fails to load (no internet / blocked CDN), show a friendly message
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    if(typeof THREE === 'undefined'){
+      var el = document.getElementById('loadError');
+      if(el){ el.style.display = 'flex'; }
+      var lt = document.getElementById('loadText');
+      if(lt){ lt.textContent = 'Could not load the 3D engine — check your internet connection and refresh.'; }
+    }
+  }, 4000);
+});
+</script>
+</head>
+<body class="text-white">
+
+<!-- LOAD ERROR (shown only if CDN fails) -->
+<div id="loadError" class="fixed inset-0 z-[110] bg-[#030712] items-center justify-center p-6" style="display:none">
+  <div class="max-w-md text-center glass rounded-3xl p-8">
+    <p class="text-4xl mb-3">🌌</p>
+    <h2 class="font-display font-bold text-xl">The galaxy couldn't load</h2>
+    <p class="text-sm text-white/60 mt-3 leading-relaxed">This site loads its 3D engine from the internet. Please check your connection and refresh the page.<br><br>If you opened the file by double-clicking, try running it with a local server instead:<br><span class="font-grotesk text-[#e8c07a]">npx serve .</span> then open <span class="font-grotesk text-[#e8c07a]">http://localhost:3000</span></p>
+    <button onclick="location.reload()" class="btn-gold rounded-full px-6 py-3 text-xs font-grotesk mt-5">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div id="loader" class="fixed inset-0 z-[100] bg-[#030712] flex flex-col items-center justify-center gap-5">
+  <div class="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center" style="animation:pulseGlow 1.6s infinite">
+    <div class="w-10 h-10 rounded-full" style="background:radial-gradient(circle at 35% 35%,#fff7d6,#e8c07a 45%,#7a5a1a 75%,transparent 76%);filter:blur(.4px)"></div>
+  </div>
+  <p class="font-display tracking-[.3em] text-sm text-white/70">FORMING THE GALAXY</p>
+  <div class="w-56 progress-bar"><div id="loadFill" class="progress-fill" style="width:15%"></div></div>
+  <p id="loadText" class="text-xs text-white/40 font-grotesk">Seeding 130,000 stars…</p>
+</div>
+
+<!-- INTRO -->
+<div id="intro" class="fixed inset-0 z-[90] flex items-center justify-center p-4" style="background:radial-gradient(ellipse at center,rgba(3,7,18,.25),rgba(3,7,18,.88) 75%)">
+  <div class="max-w-2xl w-full text-center fade-up">
+    <p class="chip text-[#e8c07a] font-grotesk mb-4">✦ &nbsp;An Interactive Educational Journey&nbsp; ✦</p>
+    <h1 class="font-display font-black leading-[.95]" style="font-size:clamp(44px,8vw,84px)">THE MILKY<br><span class="gold-text">WAY</span></h1>
+    <p class="mt-3 font-grotesk tracking-[.25em] text-white/60 text-xs sm:text-sm">OUR GALAXY &nbsp;·&nbsp; 100,000 LIGHT-YEARS ACROSS &nbsp;·&nbsp; 200 BILLION STARS</p>
+    <p class="mt-6 text-white/70 leading-relaxed text-sm sm:text-base max-w-xl mx-auto">You live on a small planet orbiting an ordinary star, drifting through a vast spiral galaxy. Fly from the supermassive black hole at its heart, along its glowing arms, to the exact spot where the Sun — and you — are.</p>
+    <div class="mt-7 flex flex-wrap justify-center gap-3">
+      <button onclick="startExploration()" class="btn-gold px-7 py-3.5 rounded-full text-sm font-grotesk">▶ &nbsp;Begin Exploration</button>
+      <button onclick="startExploration(true)" class="btn-ghost px-7 py-3.5 rounded-full text-sm font-grotesk text-white/80">Guided Tour →</button>
+    </div>
+    <div class="mt-8 grid grid-cols-3 gap-3 max-w-lg mx-auto text-center">
+      <div class="glass rounded-2xl p-3"><p class="font-display text-xl text-[#e8c07a]">13.6B</p><p class="text-[10px] tracking-widest text-white/50 mt-1">YEARS OLD</p></div>
+      <div class="glass rounded-2xl p-3"><p class="font-display text-xl text-[#e8c07a]">4.3M</p><p class="text-[10px] tracking-widest text-white/50 mt-1">SOLAR MASSES AT CORE</p></div>
+      <div class="glass rounded-2xl p-3"><p class="font-display text-xl text-[#e8c07a]">230M</p><p class="text-[10px] tracking-widest text-white/50 mt-1">YEARS PER ORBIT</p></div>
+    </div>
+    <p class="mt-6 text-[11px] text-white/35">Drag to orbit · Scroll to zoom · Right-drag to pan · Click glowing markers to learn</p>
+  </div>
+</div>
+
+<!-- 3D CANVAS -->
+<div id="scene-container" class="fixed inset-0"></div>
+<div id="labels" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+<div id="tooltip" class="fixed z-30 glass rounded-lg px-3 py-1.5 text-xs font-grotesk opacity-0"></div>
+
+<!-- TOP BAR -->
+<header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between px-4 sm:px-6 py-3" style="background:linear-gradient(to bottom,rgba(3,7,18,.85),transparent)">
+  <div class="flex items-center gap-3">
+    <button id="menuBtn" class="lg:hidden glass rounded-full w-9 h-9 flex items-center justify-center text-lg">☰</button>
+    <div>
+      <p class="font-display font-bold tracking-[.2em] text-sm sm:text-base leading-none">MILKY <span class="gold-text">WAY</span></p>
+      <p class="text-[9px] tracking-[.25em] text-white/45 font-grotesk mt-1">INTERACTIVE GALAXY EXPLORER</p>
+    </div>
+  </div>
+  <div class="hidden md:flex items-center gap-2">
+    <div class="glass rounded-full px-4 py-2 flex items-center gap-4 text-[11px] font-grotesk text-white/70">
+      <span>📷 <span id="hudDist" class="text-white">—</span></span>
+      <span class="w-px h-3 bg-white/20"></span>
+      <span>☀️ Sun: <span class="text-[#e8c07a]">26,000 ly</span> from centre</span>
+      <span class="w-px h-3 bg-white/20"></span>
+      <span id="hudFps">60 FPS</span>
+    </div>
+    <button onclick="openQuiz()" class="btn-gold rounded-full px-5 py-2.5 text-xs font-grotesk">🧠 Take the Quiz</button>
+  </div>
+  <button onclick="openQuiz()" class="md:hidden btn-gold rounded-full px-4 py-2 text-xs">Quiz</button>
+</header>
+
+<!-- LEFT PANEL : TOUR -->
+<aside id="leftPanel" class="fixed left-4 top-[76px] z-20 w-[300px] glass rounded-3xl p-4 flex-col gap-3 hidden lg:flex" style="max-height:calc(100vh - 190px)">
+  <div class="flex items-center justify-between">
+    <div><p class="chip text-[#e8c07a] font-grotesk">Guided Tour</p><p class="font-display font-bold text-lg mt-0.5">Six Stops</p></div>
+    <span id="tourCounter" class="text-xs font-grotesk text-white/50 bg-white/5 border border-white/10 rounded-full px-3 py-1">0 / 6</span>
+  </div>
+  <div class="progress-bar"><div id="tourProgress" class="progress-fill" style="width:0%"></div></div>
+  <div class="relative">
+    <input id="tourSearch" placeholder="Search stops… e.g. black hole" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-[#e8c07a]/50 placeholder:text-white/30"/>
+  </div>
+  <div id="tourList" class="overflow-y-auto flex flex-col gap-1.5 pr-1" style="min-height:0"></div>
+  <div class="flex gap-2 pt-1">
+    <button onclick="tourPrev()" class="btn-ghost flex-1 rounded-xl py-2.5 text-xs font-grotesk">← Prev</button>
+    <button onclick="tourNext()" class="btn-gold flex-1 rounded-xl py-2.5 text-xs font-grotesk">Next →</button>
+  </div>
+  <p class="text-[10px] text-white/35 leading-relaxed">Tip: click any glowing marker in 3D — Sagittarius A*, the Sun, or a spiral arm — to open its story.</p>
+</aside>
+
+<!-- RIGHT PANEL : INFO -->
+<aside id="infoPanel" class="fixed right-4 top-[76px] z-20 w-[360px] glass rounded-3xl p-5 hidden flex-col gap-3 overflow-y-auto" style="max-height:calc(100vh - 190px)">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <p id="infoKicker" class="chip text-[#7dd3fc] font-grotesk">Now Viewing</p>
+      <h2 id="infoTitle" class="font-display font-bold text-2xl leading-tight mt-1">The Milky Way</h2>
+      <p id="infoSub" class="text-xs text-white/50 font-grotesk mt-1">A barred spiral galaxy</p>
+    </div>
+    <button onclick="closeInfo()" class="glass rounded-full w-8 h-8 flex-shrink-0 hover:bg-white/10">✕</button>
+  </div>
+  <div id="infoBadge" class="flex flex-wrap gap-1.5"></div>
+  <p id="infoBody" class="text-sm text-white/75 leading-relaxed"></p>
+  <div id="infoFacts" class="flex flex-col gap-2"></div>
+  <div class="glass-light rounded-2xl p-3.5">
+    <p class="chip text-[#e8c07a] font-grotesk mb-2">💡 Did you know?</p>
+    <p id="infoDidYouKnow" class="text-xs text-white/65 leading-relaxed"></p>
+  </div>
+  <button id="infoAction" class="btn-gold rounded-xl py-3 text-xs font-grotesk w-full">Fly there →</button>
+</aside>
+
+<!-- BOTTOM CONTROL BAR -->
+<div class="fixed bottom-0 inset-x-0 z-20 px-3 sm:px-5 pb-3 sm:pb-4">
+  <div class="glass rounded-3xl px-3 sm:px-4 py-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-3 max-w-5xl mx-auto">
+    <div class="flex items-center gap-1.5 flex-wrap justify-center">
+      <button data-view="top" onclick="setView('top')" class="view-btn btn-ghost rounded-full px-3.5 py-2 text-[11px] font-grotesk">⬆ Top</button>
+      <button data-view="side" onclick="setView('side')" class="view-btn btn-ghost rounded-full px-3.5 py-2 text-[11px] font-grotesk">↔ Side</button>
+      <button data-view="oblique" onclick="setView('oblique')" class="view-btn btn-ghost rounded-full px-3.5 py-2 text-[11px] font-grotesk">◐ Oblique</button>
+      <button data-view="center" onclick="setView('center')" class="view-btn btn-ghost rounded-full px-3.5 py-2 text-[11px] font-grotesk">● Centre</button>
+      <button data-view="sun" onclick="setView('sun')" class="view-btn btn-ghost rounded-full px-3.5 py-2 text-[11px] font-grotesk text-[#e8c07a]">☀ Sun</button>
+    </div>
+    <div class="hidden sm:block w-px h-8 bg-white/10"></div>
+    <div class="flex items-center gap-4 flex-wrap justify-center text-[11px] font-grotesk text-white/70">
+      <label class="flex items-center gap-2 cursor-pointer"><span id="tglRotate" class="toggle on" onclick="toggleOpt('rotate')"></span>Rotation</label>
+      <label class="flex items-center gap-2 cursor-pointer"><span id="tglLabels" class="toggle on" onclick="toggleOpt('labels')"></span>Labels</label>
+      <label class="flex items-center gap-2 cursor-pointer"><span id="tglDust" class="toggle on" onclick="toggleOpt('dust')"></span>Dust lanes</label>
+      <label class="flex items-center gap-2 cursor-pointer"><span id="tglSolar" class="toggle" onclick="toggleOpt('solar')"></span>Solar System</label>
+    </div>
+    <div class="hidden sm:block w-px h-8 bg-white/10"></div>
+    <div class="flex items-center gap-2 text-[11px] font-grotesk text-white/70">
+      <span>Speed</span>
+      <input id="speedRange" type="range" min="0" max="100" value="30" class="w-24"/>
+      <span id="speedVal" class="text-[#e8c07a] w-8">1.0×</span>
+    </div>
+  </div>
+  <p class="text-center text-[10px] text-white/30 mt-2 font-grotesk">Procedural galaxy · ~130,000 stars · Scale is illustrative, not to scale · Built with Three.js</p>
+</div>
+
+<!-- QUIZ MODAL -->
+<div id="quizModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4" style="background:rgba(3,7,18,.85);backdrop-filter:blur(8px)">
+  <div class="glass rounded-3xl max-w-lg w-full p-6 sm:p-8 fade-up">
+    <div class="flex items-center justify-between">
+      <div><p class="chip text-[#e8c07a] font-grotesk">Test Yourself</p><h3 class="font-display font-bold text-2xl mt-1">Galaxy Quiz</h3></div>
+      <button onclick="closeQuiz()" class="glass rounded-full w-9 h-9">✕</button>
+    </div>
+    <div class="progress-bar mt-4"><div id="quizProgress" class="progress-fill" style="width:0%"></div></div>
+    <div id="quizBody" class="mt-5"></div>
+  </div>
+</div>
+
+<!-- GALACTIC YEAR / SCALE STRIP -->
+<div id="scaleStrip" class="fixed left-4 bottom-[110px] z-10 hidden xl:block glass rounded-2xl px-4 py-3 w-[240px]">
+  <p class="chip text-white/50 font-grotesk">☀️ The Sun's Galactic Year</p>
+  <p class="text-xs text-white/70 mt-2 leading-relaxed">One orbit around the centre takes <b class="text-white">~230 million years</b> at 828,000 km/h.</p>
+  <div class="mt-3 relative h-2 rounded-full bg-white/10 overflow-hidden"><div id="orbitFill" class="absolute inset-y-0 left-0 rounded-full" style="width:0%;background:linear-gradient(90deg,#e8c07a,#7dd3fc)"></div></div>
+  <div class="flex justify-between text-[9px] text-white/40 mt-1.5 font-grotesk"><span>Last dinosaurs</span><span>Today</span></div>
+  <p id="orbitText" class="text-[11px] text-[#e8c07a] font-grotesk mt-2">Orbit progress: 0%</p>
+</div>
+
+<script>
+// Milky Way Explorer — runs as a classic script (works from file:// and http://)
+(function(){
+'use strict';
+if(typeof THREE === 'undefined'){ return; } // error overlay above handles this
+var OrbitControls = THREE.OrbitControls;
+
+/* ============ STATE ============ */
+const state = { rotate:true, labels:true, dust:true, solar:false, speed:1, tourIndex:-1, selected:null, flying:false };
+const GALAXY_RADIUS = 50;
+const SUN_DISTANCE_LY = 26000, GALAXY_DIAMETER_LY = 100000;
+
+/* ============ SCENE ============ */
+const container = document.getElementById('scene-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x030712, 0.0035);
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 2000);
+camera.position.set(62, 42, 62);
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x030712);
+container.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 2; controls.maxDistance = 260;
+controls.autoRotate = false; controls.autoRotateSpeed = 0.4;
+
+scene.add(new THREE.AmbientLight(0x8899bb, 0.7));
+const coreLight = new THREE.PointLight(0xffe9b0, 2, 120, 1); scene.add(coreLight);
+const sunLight = new THREE.PointLight(0xfff2c0, 1.6, 30, 1); scene.add(sunLight);
+
+/* ============ HELPERS ============ */
+function makeGlowTexture(inner='rgba(255,255,255,1)', outer='rgba(255,255,255,0)'){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d'); const grad=g.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0,inner); grad.addColorStop(0.35,inner.replace('1)','0.55)')); grad.addColorStop(1,outer);
+  g.fillStyle=grad; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex = makeGlowTexture();
+const goldGlowTex = makeGlowTexture('rgba(255,230,160,1)');
+function makeSprite(tex, scale, opacity=1, color=0xffffff){
+  const m=new THREE.SpriteMaterial({map:tex, transparent:true, opacity, color, blending:THREE.AdditiveBlending, depthWrite:false});
+  const s=new THREE.Sprite(m); s.scale.set(scale,scale,1); return s;
+}
+function pointsMaterial(size, opacity=1){
+  return new THREE.ShaderMaterial({
+    uniforms:{uSize:{value:size}, uTex:{value:glowTex}, uOpacity:{value:opacity}},
+    vertexShader:`attribute float aSize; attribute vec3 aColor; varying vec3 vColor;
+      void main(){ vColor=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0);
+      gl_PointSize = clamp(aSize * uSize * (300.0 / -mv.z), 1.0, 20.0); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader:`uniform sampler2D uTex; uniform float uOpacity; varying vec3 vColor;
+      void main(){ vec4 t=texture2D(uTex, gl_PointCoord); gl_FragColor=vec4(vColor, t.a*uOpacity); }`,
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+  });
+}
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+/* ============ BACKGROUND STARFIELD ============ */
+{
+  const N=2500, pos=new Float32Array(N*3), col=new Float32Array(N*3), siz=new Float32Array(N);
+  const c=new THREE.Color();
+  for(let i=0;i<N;i++){
+    const r=rand(300,900), th=rand(0,Math.PI*2), ph=Math.acos(rand(-1,1));
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th); pos[i*3+1]=r*Math.cos(ph); pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+    c.setHSL(rand(0.55,0.75), rand(0,0.4), rand(0.6,0.95)); col.set([c.r,c.g,c.b],i*3); siz[i]=rand(0.6,2.2);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('aColor',new THREE.BufferAttribute(col,3));
+  g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+  scene.add(new THREE.Points(g, pointsMaterial(2.2,0.9)));
+}
+
+/* ============ GALAXY GENERATION ============ */
+const galaxyGroup = new THREE.Group(); scene.add(galaxyGroup);
+let dustPoints=null;
+const pickables=[];
+function buildGalaxy(){
+  const BRANCHES=4, SPIN=1.35, RADIUS=GALAXY_RADIUS;
+  const diskCount=85000, bulgeCount=32000, haloCount=12000, dustCount=16000;
+  const starTotal=diskCount+bulgeCount+haloCount;
+  const total=starTotal+dustCount;
+  const pos=new Float32Array(total*3), col=new Float32Array(total*3), siz=new Float32Array(total);
+  const cInside=new THREE.Color(0xfff3d0), cOutside=new THREE.Color(0x7fb2ff), cBulge=new THREE.Color(0xffd98a), cHalo=new THREE.Color(0xb8c8e8), cDust=new THREE.Color(0x8a5a3a);
+  const tmp=new THREE.Color();
+  let idx=0;
+  const push=(x,y,z,color,size)=>{ pos[idx*3]=x;pos[idx*3+1]=y;pos[idx*3+2]=z; col[idx*3]=color.r;col[idx*3+1]=color.g;col[idx*3+2]=color.b; siz[idx]=size; idx++; };
+
+  // Disk — spiral arms
+  for(let i=0;i<diskCount;i++){
+    const branch=(i%BRANCHES)/BRANCHES*Math.PI*2;
+    const r=Math.pow(Math.random(),1.6)*RADIUS;
+    const spinAngle=r*SPIN*0.055;
+    const rx=Math.pow(Math.random(),3)*rand(-1,1)*Math.pow(r,0.85)*0.28;
+    const ry=Math.pow(Math.random(),3)*rand(-1,1)*Math.pow(r,0.7)*0.06;
+    const rz=Math.pow(Math.random(),3)*rand(-1,1)*Math.pow(r,0.85)*0.28;
+    const x=Math.cos(branch+spinAngle)*r+rx, z=Math.sin(branch+spinAngle)*r+rz;
+    tmp.copy(cInside).lerp(cOutside, Math.min(1,r/RADIUS*1.15));
+    // young blue stars in arms
+    if(Math.random()<0.18) tmp.lerp(new THREE.Color(0xa8d8ff),0.7);
+    push(x,ry,z,tmp,rand(0.5,1.9));
+  }
+  // Bulge
+  for(let i=0;i<bulgeCount;i++){
+    const r=Math.pow(Math.random(),2.2)*RADIUS*0.28;
+    const th=rand(0,Math.PI*2), ph=Math.acos(rand(-1,1));
+    const x=r*Math.sin(ph)*Math.cos(th), y=r*Math.cos(ph)*0.55, z=r*Math.sin(ph)*Math.sin(th);
+    tmp.copy(cBulge).lerp(new THREE.Color(0xfff8e0), Math.random()*0.5);
+    push(x,y,z,tmp,rand(0.6,2.0));
+  }
+  // Halo
+  for(let i=0;i<haloCount;i++){
+    const r=RADIUS*rand(0.25,1.15), th=rand(0,Math.PI*2), ph=Math.acos(rand(-1,1));
+    push(r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph)*0.7, r*Math.sin(ph)*Math.sin(th), cHalo, rand(0.4,1.2));
+  }
+  // Dust lanes (offset from arms)
+  for(let i=0;i<dustCount;i++){
+    const branch=(i%BRANCHES)/BRANCHES*Math.PI*2;
+    const r=Math.pow(Math.random(),1.4)*RADIUS*0.95;
+    const spinAngle=r*SPIN*0.055+0.12;
+    const x=Math.cos(branch+spinAngle)*r+rand(-1.2,1.2), z=Math.sin(branch+spinAngle)*r+rand(-1.2,1.2), y=rand(-0.5,0.5);
+    push(x,y,z,cDust,rand(1.2,3.2));
+  }
+  // Stars (disk+bulge+halo) as one Points, dust as separate so it can be toggled
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute('position',new THREE.BufferAttribute(pos.slice(0,starTotal*3),3));
+  sg.setAttribute('aColor',new THREE.BufferAttribute(col.slice(0,starTotal*3),3));
+  sg.setAttribute('aSize',new THREE.BufferAttribute(siz.slice(0,starTotal),1));
+  galaxyGroup.add(new THREE.Points(sg, pointsMaterial(2.6,0.95)));
+  const dg=new THREE.BufferGeometry();
+  dg.setAttribute('position',new THREE.BufferAttribute(pos.slice(starTotal*3),3));
+  dg.setAttribute('aColor',new THREE.BufferAttribute(col.slice(starTotal*3),3));
+  dg.setAttribute('aSize',new THREE.BufferAttribute(siz.slice(starTotal),1));
+  dustPoints=new THREE.Points(dg, pointsMaterial(2.6,0.55));
+  galaxyGroup.add(dustPoints);
+  // Core glow
+  const coreGlow=makeSprite(goldGlowTex, 26, 0.9); galaxyGroup.add(coreGlow);
+  const coreGlow2=makeSprite(goldGlowTex, 10, 1); galaxyGroup.add(coreGlow2);
+}
+buildGalaxy();
+
+/* ============ SAGITTARIUS A* (BLACK HOLE) ============ */
+const bhGroup=new THREE.Group(); scene.add(bhGroup);
+{
+  const black=new THREE.Mesh(new THREE.SphereGeometry(0.85,32,32), new THREE.MeshBasicMaterial({color:0x000000}));
+  bhGroup.add(black);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,0.28,16,80), new THREE.MeshBasicMaterial({color:0xffb84d, transparent:true, opacity:0.9, blending:THREE.AdditiveBlending}));
+  ring.rotation.x=Math.PI/2.3; bhGroup.add(ring); bhGroup.userData.ring=ring;
+  const disk=new THREE.Mesh(new THREE.RingGeometry(1.1,3.4,64), new THREE.MeshBasicMaterial({color:0xff9a3c, transparent:true, opacity:0.35, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
+  disk.rotation.x=Math.PI/2.3; bhGroup.add(disk); bhGroup.userData.disk=disk;
+  const glow=makeSprite(goldGlowTex,7,0.95); bhGroup.add(glow);
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(3.2,8,8), new THREE.MeshBasicMaterial({visible:false}));
+  hit.userData={type:'poi', key:'saga'}; bhGroup.add(hit); pickables.push(hit);
+}
+
+/* ============ SUN + SOLAR SYSTEM (recreated simulation) ============ */
+const sunAngle = 2.15; // radians — places Sun in Orion spur
+const sunRadius = GALAXY_RADIUS * (SUN_DISTANCE_LY/(GALAXY_DIAMETER_LY/2)) * 0.98; // ~26 units
+const sunPos = new THREE.Vector3(Math.cos(sunAngle)*sunRadius, 0.4, Math.sin(sunAngle)*sunRadius);
+const sunGroup=new THREE.Group(); sunGroup.position.copy(sunPos); scene.add(sunGroup);
+{
+  const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(0.55,24,24), new THREE.MeshBasicMaterial({color:0xffdd66}));
+  sunGroup.add(sunMesh); sunGroup.userData.mesh=sunMesh;
+  const glow=makeSprite(goldGlowTex,4.5,1); sunGroup.add(glow); sunGroup.userData.glow=glow;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.16,64), new THREE.MeshBasicMaterial({color:0xe8c07a, transparent:true, opacity:0.55, side:THREE.DoubleSide}));
+  ring.rotation.x=Math.PI/2; sunGroup.add(ring);
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(2.4,8,8), new THREE.MeshBasicMaterial({visible:false}));
+  hit.userData={type:'poi', key:'sun'}; sunGroup.add(hit); pickables.push(hit);
+  sunLight.position.copy(sunPos);
+}
+// Solar system group (hidden until toggled)
+const solarGroup=new THREE.Group(); solarGroup.position.copy(sunPos); solarGroup.visible=false; scene.add(solarGroup);
+const PLANETS=[
+  {name:'Mercury', color:0xb8a898, size:0.14, dist:1.6, speed:4.7, period:'88 days', fact:'The fastest planet — 47 km/s around the Sun.'},
+  {name:'Venus', color:0xe8c88a, size:0.24, dist:2.3, speed:1.6, period:'225 days', fact:'Spins backwards and is hotter than Mercury.'},
+  {name:'Earth', color:0x5a9ae8, size:0.26, dist:3.1, speed:1.0, period:'365 days', fact:'The only known world with life. You are here.'},
+  {name:'Mars', color:0xe87a4a, size:0.18, dist:3.9, speed:0.53, period:'687 days', fact:'Home to Olympus Mons, the tallest volcano.'},
+  {name:'Jupiter', color:0xe8b88a, size:0.55, dist:5.2, speed:0.084, period:'12 years', fact:'More massive than all other planets combined.'},
+  {name:'Saturn', color:0xe8d8a8, size:0.48, dist:6.8, speed:0.034, period:'29 years', fact:'Its rings are mostly water ice, billions of particles.'},
+  {name:'Uranus', color:0x8ad8d8, size:0.34, dist:8.2, speed:0.012, period:'84 years', fact:'Rolls around the Sun on its side.'},
+  {name:'Neptune', color:0x5a7ae8, size:0.33, dist:9.5, speed:0.006, period:'165 years', fact:'Winds reach 2,100 km/h — fastest in the system.'},
+];
+const planetMeshes=[];
+PLANETS.forEach((p,i)=>{
+  const orbit=new THREE.Mesh(new THREE.RingGeometry(p.dist-0.015,p.dist+0.015,96), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.18, side:THREE.DoubleSide}));
+  orbit.rotation.x=Math.PI/2; solarGroup.add(orbit);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(p.size,20,20), new THREE.MeshStandardMaterial({color:p.color, roughness:0.8, emissive:p.color, emissiveIntensity:0.15}));
+  m.userData={type:'planet', planet:p, angle:Math.random()*Math.PI*2};
+  solarGroup.add(m); planetMeshes.push(m); pickables.push(m);
+  if(p.name==='Saturn'){ const r=new THREE.Mesh(new THREE.RingGeometry(0.6,1.05,48), new THREE.MeshBasicMaterial({color:0xd8c898, transparent:true, opacity:0.7, side:THREE.DoubleSide})); r.rotation.x=Math.PI/2.4; m.add(r); }
+});
+
+/* ============ POI HIT SPHERES (arms etc.) ============ */
+function addPOI(key, pos, r=4){
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(r,8,8), new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.copy(pos); hit.userData={type:'poi', key}; scene.add(hit); pickables.push(hit); return hit;
+}
+addPOI('perseus', new THREE.Vector3(Math.cos(0.6)*42, 1, Math.sin(0.6)*42), 6);
+addPOI('orion', sunPos.clone().add(new THREE.Vector3(3,0,3)), 4);
+addPOI('halo', new THREE.Vector3(0,28,0), 10);
+addPOI('disk', new THREE.Vector3(Math.cos(4.2)*30, 0, Math.sin(4.2)*30), 6);
+addPOI('center', new THREE.Vector3(0,0,0), 5);
+
+/* ============ LABELS ============ */
+function galaxyAnchor(x,y,z){ const o=new THREE.Object3D(); o.position.set(x,y,z); galaxyGroup.add(o); return o; }
+const labelDefs=[
+  {obj:bhGroup, text:'Sagittarius A*', color:'#ffb84d', dy:-28},
+  {obj:sunGroup, text:'☀ The Sun · Orion Spur', color:'#f5d99a', dy:-30},
+  {obj:galaxyAnchor(Math.cos(0.6)*42,2,Math.sin(0.6)*42), text:'Perseus Arm', color:'#a8d8ff', dy:-22},
+  {obj:galaxyAnchor(0,26,0), text:'Halo · Dark Matter', color:'#b8c8e8', dy:-22},
+  {obj:galaxyAnchor(Math.cos(4.2)*30,2,Math.sin(4.2)*30), text:'Scutum–Centaurus Arm', color:'#a8d8ff', dy:-22},
+];
+const labelsEl=document.getElementById('labels');
+labelDefs.forEach(d=>{
+  const el=document.createElement('div'); el.className='label-pin';
+  el.innerHTML=`<div class="tag" style="color:${d.color}">${d.text}</div><div class="dot" style="background:${d.color};color:${d.color}"></div>`;
+  labelsEl.appendChild(el); d.el=el;
+});
+const _v=new THREE.Vector3();
+function updateLabels(){
+  labelDefs.forEach(d=>{
+    if(!state.labels){ d.el.style.opacity=0; return; }
+    d.obj.getWorldPosition(_v);
+    _v.project(camera);
+    const behind=_v.z>1;
+    const x=(_v.x*0.5+0.5)*innerWidth, y=(-_v.y*0.5+0.5)*innerHeight + (d.dy||0);
+    d.el.style.opacity=behind?0:1;
+    d.el.style.left=x+'px'; d.el.style.top=y+'px';
+  });
+}
+
+/* ============ CONTENT DATA ============ */
+const INFO={
+  overview:{kicker:'Overview', title:'The Milky Way', sub:'A barred spiral galaxy · SBbc', badges:['100,000 ly wide','200–400B stars','13.6B years old'],
+    body:'Our home galaxy is a vast barred spiral — a flattened disk of stars, gas and dust, wrapped around a dense central bulge. From inside, on a dark night, its disk appears as a pale band of light across the sky: the Milky Way. We see it edge-on, from within.',
+    facts:[['Type','Barred spiral (SBbc)'],['Diameter','~100,000 light-years'],['Stars','200–400 billion'],['Age','~13.6 billion years'],['Disk thickness','~1,000 light-years']],
+    know:'Light from the far side of the galaxy takes 100,000 years to reach us — so we see the galaxy as it was 100,000 years ago.',
+    action:'Start the Guided Tour', cam:{pos:[62,42,62], tgt:[0,0,0]}},
+  saga:{kicker:'Galactic Centre', title:'Sagittarius A*', sub:'Supermassive black hole', badges:['4.3M solar masses','~12M km wide','26,000 ly from Sun'],
+    body:'At the heart of the Milky Way sits Sagittarius A* (Sgr A*), a supermassive black hole 4.3 million times the mass of the Sun. Stars whip around it at thousands of km/s. In 2022 the Event Horizon Telescope captured its first image — a glowing ring of hot gas around the shadow of the black hole itself.',
+    facts:[['Mass','4.3 million Suns'],['Schwarzschild radius','~12 million km'],['Discovered','1974, radio source'],['First image','2022, EHT collaboration']],
+    know:'Sgr A* is so dense that all 4.3 million solar masses fit inside a sphere smaller than Mercury\'s orbit.',
+    action:'Fly to the Centre', cam:{pos:[10,6,10], tgt:[0,0,0]}},
+  sun:{kicker:'Our Neighbourhood', title:'The Sun & Orion Spur', sub:'26,000 light-years from the centre', badges:['G-type star','4.6B years old','230 km/s orbital speed'],
+    body:'The Sun sits in the Orion Spur, a minor arm between the Perseus and Sagittarius arms — about halfway from centre to edge. It orbits the galactic centre once every ~230 million years, carrying Earth with it. Dinosaurs appeared on Earth roughly one galactic year ago.',
+    facts:[['Distance from centre','~26,000 ly'],['Orbital speed','828,000 km/h'],['Galactic year','~230 million years'],['Star type','G2V yellow dwarf']],
+    know:'Since the Sun formed 4.6 billion years ago, it has completed about 20 orbits around the galaxy.',
+    action:'Visit the Solar System', cam:{pos:sunPos.clone().add(new THREE.Vector3(6,4,6)).toArray(), tgt:sunPos.toArray()}},
+  perseus:{kicker:'Spiral Arms', title:'Perseus Arm', sub:'A major spiral arm', badges:['Young blue stars','Gas & dust','Star-forming'],
+    body:'The Perseus Arm is one of the Milky Way\'s major spiral arms, rich in young, hot, blue stars and glowing nebulae where new stars are born. Spiral arms are not solid structures — they are density waves, like traffic jams in space, where gas compresses and triggers star formation.',
+    facts:[['Arm type','Major spiral arm'],['Contents','Young stars, nebulae'],['Formation','Density wave compression']],
+    know:'The brightest blue stars in Perseus Arm are only a few million years old — cosmic newborns.',
+    action:'Fly to Perseus Arm', cam:{pos:[Math.cos(0.6)*52,14,Math.sin(0.6)*52], tgt:[Math.cos(0.6)*42,1,Math.sin(0.6)*42]}},
+  orion:{kicker:'Spiral Arms', title:'Orion Spur', sub:'Where the Sun lives', badges:['Minor arm','~3,500 ly wide','Local Bubble'],
+    body:'The Orion Spur (also called the Local Spur) is a small arm between two major arms. The Sun sits inside the Local Bubble — a cavity of hot, low-density gas about 300 light-years across, carved out by ancient supernovae.',
+    facts:[['Width','~3,500 light-years'],['Contains','The Sun, Orion Nebula'],['Local Bubble','~300 ly across']],
+    know:'The Orion Nebula, visible to the naked eye, is a star-forming nursery inside this spur.',
+    action:'Fly to the Sun', cam:{pos:sunPos.clone().add(new THREE.Vector3(7,5,7)).toArray(), tgt:sunPos.toArray()}},
+  halo:{kicker:'Structure', title:'Galactic Halo', sub:'Dark matter & ancient stars', badges:['Spherical','Dark matter','Globular clusters'],
+    body:'Surrounding the disk is the halo — a sparse, spherical swarm of ancient stars and globular clusters, embedded in a vast cloud of dark matter. Dark matter outweighs all visible matter by about 5 to 1, and its gravity holds the galaxy together.',
+    facts:[['Shape','Spherical'],['Dark matter ratio','~85% of mass'],['Oldest stars','~13 billion years']],
+    know:'Without dark matter, the galaxy would fly apart — stars at the edge would escape into intergalactic space.',
+    action:'View from Above the Halo', cam:{pos:[0,95,18], tgt:[0,0,0]}},
+  disk:{kicker:'Structure', title:'The Galactic Disk', sub:'Where most stars live', badges:['~1,000 ly thick','Gas & dust','Spiral arms'],
+    body:'The disk is the galaxy\'s main body — a thin, rotating pancake of stars, gas and dust. Most star formation happens here, in the cold clouds between the arms. The disk is tilted relative to the halo and rotates as a whole, like a vinyl record.',
+    facts:[['Thickness','~1,000 light-years'],['Rotation','~230 km/s at Sun'],['Gas','Hydrogen clouds']],
+    know:'If the Milky Way were a fried egg, the disk would be the white and the bulge the yolk.',
+    action:'View the Disk Edge-On', cam:{pos:[85,4,0], tgt:[0,0,0]}},
+  center:{kicker:'Galactic Centre', title:'Central Bulge', sub:'Dense heart of the galaxy', badges:['Old yellow stars','~10B years','Bar structure'],
+    body:'The central bulge is a dense, roughly spherical swarm of old, yellow-orange stars, elongated by a central bar. The bar channels gas inward, feeding star formation and ultimately the central black hole. The bulge contains some of the oldest stars in the galaxy.',
+    facts:[['Star age','Up to ~10B years'],['Bar length','~27,000 ly'],['Density','Highest in galaxy']],
+    know:'The bar makes the Milky Way a "barred" spiral — about two-thirds of spiral galaxies have one.',
+    action:'Fly to the Centre', cam:{pos:[14,8,14], tgt:[0,0,0]}},
+  earth:{kicker:'Solar System', title:'Earth', sub:'Third planet from the Sun', badges:['1 AU from Sun','7,926 km diameter','The Pale Blue Dot'],
+    body:'Earth is the only known planet with life, liquid-water oceans, and an oxygen atmosphere. From space, astronomer Carl Sagan called it "the Pale Blue Dot" — every human who ever lived, lived on this tiny world, orbiting an average star in an unremarkable spiral galaxy.',
+    facts:[['Distance from Sun','149.6 million km'],['Diameter','12,742 km'],['Orbital speed','107,000 km/h'],['Moons','1']],
+    know:'Earth is the densest planet in the Solar System — and the only one not named after a god.',
+    action:'Return to Galaxy View', cam:{pos:[62,42,62], tgt:[0,0,0]}},
+};
+Object.keys(INFO).forEach(k=>{ if(!INFO[k].cam) INFO[k].cam={pos:[62,42,62],tgt:[0,0,0]}; });
+
+const TOUR=[
+  {key:'overview', num:1, name:'Welcome to the Milky Way', desc:'The big picture — a barred spiral of 200B+ stars', cam:{pos:[62,42,62],tgt:[0,0,0]}},
+  {key:'saga', num:2, name:'Sagittarius A*', desc:'The supermassive black hole at the heart', cam:{pos:[10,6,10],tgt:[0,0,0]}},
+  {key:'center', num:3, name:'The Central Bulge', desc:'Ancient stars and the galactic bar', cam:{pos:[18,10,18],tgt:[0,0,0]}},
+  {key:'perseus', num:4, name:'Perseus Arm', desc:'Where new stars are born', cam:{pos:[Math.cos(0.6)*54,16,Math.sin(0.6)*54],tgt:[Math.cos(0.6)*42,1,Math.sin(0.6)*42]}},
+  {key:'sun', num:5, name:'Our Sun — Orion Spur', desc:'26,000 ly from centre, 230M-year orbit', cam:{pos:sunPos.clone().add(new THREE.Vector3(8,6,8)).toArray(),tgt:sunPos.toArray()}},
+  {key:'halo', num:6, name:'The Halo & Dark Matter', desc:'The invisible scaffold holding it all together', cam:{pos:[0,95,18],tgt:[0,0,0]}},
+];
+
+/* ============ CAMERA FLY-TO ============ */
+let flyAnim=null;
+function flyTo(pos, tgt, dur=2200){
+  flyAnim={t0:performance.now(), dur, p0:camera.position.clone(), p1:new THREE.Vector3(...pos), g0:controls.target.clone(), g1:new THREE.Vector3(...tgt)};
+  state.flying=true;
+}
+function easeInOut(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+function updateFly(){
+  if(!flyAnim) return;
+  const t=Math.min(1,(performance.now()-flyAnim.t0)/flyAnim.dur), e=easeInOut(t);
+  camera.position.lerpVectors(flyAnim.p0, flyAnim.p1, e);
+  controls.target.lerpVectors(flyAnim.g0, flyAnim.g1, e);
+  if(t>=1){ flyAnim=null; state.flying=false; }
+}
+
+/* ============ UI: INFO PANEL ============ */
+const infoPanel=document.getElementById('infoPanel');
+function showInfo(key){
+  const d=INFO[key]; if(!d) return;
+  state.selected=key;
+  document.getElementById('infoKicker').textContent=d.kicker;
+  document.getElementById('infoTitle').textContent=d.title;
+  document.getElementById('infoSub').textContent=d.sub;
+  document.getElementById('infoBody').textContent=d.body;
+  document.getElementById('infoDidYouKnow').textContent=d.know;
+  document.getElementById('infoBadge').innerHTML=d.badges.map(b=>`<span class="text-[10px] font-grotesk px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-white/70">${b}</span>`).join('');
+  document.getElementById('infoFacts').innerHTML=d.facts.map(f=>`<div class="flex justify-between gap-3 text-xs border-b border-white/5 pb-2"><span class="text-white/45 font-grotesk">${f[0]}</span><span class="text-white/85 font-medium text-right">${f[1]}</span></div>`).join('');
+  const btn=document.getElementById('infoAction'); btn.textContent=d.action+' →';
+  btn.onclick=()=>{ flyTo(d.cam.pos, d.cam.tgt); if(key==='sun') setSolar(true); if(key==='earth') setSolar(false); };
+  infoPanel.classList.remove('hidden'); infoPanel.classList.add('flex');
+  infoPanel.scrollTop=0;
+}
+function closeInfo(){ infoPanel.classList.add('hidden'); infoPanel.classList.remove('flex'); state.selected=null; }
+
+/* ============ TOUR ============ */
+const tourList=document.getElementById('tourList');
+function renderTour(filter=''){
+  tourList.innerHTML='';
+  TOUR.forEach((s,i)=>{
+    if(filter && !s.name.toLowerCase().includes(filter.toLowerCase()) && !s.desc.toLowerCase().includes(filter.toLowerCase())) return;
+    const el=document.createElement('div');
+    el.className='tour-item flex items-center gap-3 p-3 rounded-2xl border border-white/5'+(state.tourIndex===i?' active':'');
+    el.innerHTML=`<span class="tour-num w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold flex-shrink-0 font-grotesk">${s.num}</span>
+      <span class="min-w-0"><span class="block text-sm font-medium truncate">${s.name}</span><span class="block text-[11px] text-white/45 truncate">${s.desc}</span></span>
+      <span class="ml-auto text-white/30">›</span>`;
+    el.onclick=()=>goTour(i);
+    tourList.appendChild(el);
+  });
+  if(!tourList.children.length) tourList.innerHTML='<p class="text-xs text-white/40 p-3">No stops match your search.</p>';
+}
+function goTour(i){
+  state.tourIndex=i; const s=TOUR[i];
+  document.getElementById('tourCounter').textContent=(i+1)+' / '+TOUR.length;
+  document.getElementById('tourProgress').style.width=((i+1)/TOUR.length*100)+'%';
+  renderTour(document.getElementById('tourSearch').value);
+  flyTo(s.cam.pos, s.cam.tgt); showInfo(s.key);
+}
+function tourNext(){ goTour(Math.min(TOUR.length-1, state.tourIndex+1)); }
+function tourPrev(){ goTour(Math.max(0, state.tourIndex-1)); }
+document.getElementById('tourSearch').addEventListener('input', e=>renderTour(e.target.value));
+renderTour();
+document.getElementById('menuBtn').onclick=()=>document.getElementById('leftPanel').classList.toggle('open');
+
+/* ============ VIEWS & TOGGLES ============ */
+const VIEWS={
+  top:{pos:[0,105,0.01], tgt:[0,0,0]},
+  side:{pos:[95,3,0], tgt:[0,0,0]},
+  oblique:{pos:[55,38,55], tgt:[0,0,0]},
+  center:{pos:[9,5,9], tgt:[0,0,0]},
+  sun:{pos:sunPos.clone().add(new THREE.Vector3(7,5,7)).toArray(), tgt:sunPos.toArray()},
+};
+function setView(name){
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  flyTo(VIEWS[name].pos, VIEWS[name].tgt);
+  if(name==='sun'){ setSolar(true); showInfo('sun'); }
+  if(name==='center') showInfo('saga');
+  if(name==='top'||name==='side'||name==='oblique') showInfo('overview');
+}
+function toggleOpt(key){
+  state[key]=!state[key];
+  const map={rotate:'tglRotate',labels:'tglLabels',dust:'tglDust',solar:'tglSolar'};
+  document.getElementById(map[key]).classList.toggle('on', state[key]);
+  if(key==='dust' && dustPoints) dustPoints.visible=state.dust;
+  if(key==='solar') setSolar(state.solar);
+}
+function setSolar(on){
+  state.solar=on; solarGroup.visible=on;
+  document.getElementById('tglSolar').classList.toggle('on', on);
+  if(on){ flyTo(sunPos.clone().add(new THREE.Vector3(5,3.5,5)).toArray(), sunPos.toArray()); showInfo('sun'); }
+}
+document.getElementById('speedRange').addEventListener('input', e=>{
+  state.speed=0.1 + (e.target.value/100)*3;
+  document.getElementById('speedVal').textContent=state.speed.toFixed(1)+'×';
+});
+
+/* ============ RAYCASTING ============ */
+const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+const tooltip=document.getElementById('tooltip');
+let hovered=null;
+function pick(e){
+  pointer.x=(e.clientX/innerWidth)*2-1; pointer.y=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits=raycaster.intersectObjects(pickables, false);
+  for(const h of hits){
+    let o=h.object;
+    while(o){ if(o.userData.type==='planet' && !solarGroup.visible) break; if(o.userData.type==='poi') return {key:o.userData.key, point:h.point}; if(o.userData.type==='planet') return {planet:o.userData.planet, point:h.point}; o=o.parent; }
+  }
+  return null;
+}
+renderer.domElement.addEventListener('pointermove', e=>{
+  const hit=pick(e);
+  if(hit){
+    hovered=hit;
+    tooltip.style.opacity=1; tooltip.style.left=(e.clientX+14)+'px'; tooltip.style.top=(e.clientY+10)+'px';
+    tooltip.textContent=hit.planet? hit.planet.name : INFO[hit.key]?.title||'';
+    renderer.domElement.style.cursor='pointer';
+  } else { hovered=null; tooltip.style.opacity=0; renderer.domElement.style.cursor='grab'; }
+});
+let downPos=null;
+renderer.domElement.addEventListener('pointerdown', e=>{ downPos=[e.clientX,e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e=>{
+  if(!downPos) return;
+  const moved=Math.hypot(e.clientX-downPos[0], e.clientY-downPos[1]); downPos=null;
+  if(moved>6) return; // was a drag
+  const hit=pick(e);
+  if(hit?.planet){ showPlanet(hit.planet); }
+  else if(hit?.key){ showInfo(hit.key); if(hit.key==='sun') setSolar(true); }
+});
+function showPlanet(p){
+  const key='earth';
+  showInfo('earth');
+  document.getElementById('infoTitle').textContent=p.name;
+  document.getElementById('infoSub').textContent=p.period+' orbit · '+p.dist+' units from Sun';
+  document.getElementById('infoBody').textContent=p.fact;
+  document.getElementById('infoBadge').innerHTML=`<span class="text-[10px] font-grotesk px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-white/70">${p.period}</span>`;
+  document.getElementById('infoFacts').innerHTML='';
+  document.getElementById('infoDidYouKnow').textContent='Tip: toggle "Solar System" off to return to the galaxy view.';
+  const m=planetMeshes.find(x=>x.userData.planet===p);
+  if(m){ const wp=new THREE.Vector3(); m.getWorldPosition(wp); flyTo(wp.clone().add(new THREE.Vector3(1.2,0.8,1.2)).toArray(), wp.toArray(), 1400); }
+}
+
+/* ============ QUIZ ============ */
+const QUIZ=[
+  {q:'What type of galaxy is the Milky Way?', opts:['Elliptical','Barred spiral','Irregular','Lenticular'], a:1, why:'It is a barred spiral (SBbc) — a disk with a central bar and spiral arms.'},
+  {q:'How far is the Sun from the galactic centre?', opts:['~1,000 light-years','~26,000 light-years','~100,000 light-years','~1 million light-years'], a:1, why:'About 26,000 light-years — roughly halfway to the edge.'},
+  {q:'What sits at the centre of the Milky Way?', opts:['A dense star cluster','A supernova remnant','Sagittarius A*, a supermassive black hole','A quasar'], a:2, why:'Sagittarius A* — 4.3 million solar masses.'},
+  {q:'How long does one orbit around the galaxy take?', opts:['~24 hours','~365 days','~230 million years','~13.6 billion years'], a:2, why:'One galactic year is ~230 million years.'},
+  {q:'Which arm is the Sun in?', opts:['Perseus Arm','Sagittarius Arm','Orion Spur','Norma Arm'], a:2, why:'The Orion Spur, between Perseus and Sagittarius.'},
+];
+let quizIdx=0, quizScore=0, quizAnswered=false;
+function openQuiz(){ quizIdx=0; quizScore=0; document.getElementById('quizModal').classList.remove('hidden'); document.getElementById('quizModal').classList.add('flex'); renderQuiz(); }
+function closeQuiz(){ document.getElementById('quizModal').classList.add('hidden'); document.getElementById('quizModal').classList.remove('flex'); }
+function renderQuiz(){
+  const body=document.getElementById('quizBody');
+  document.getElementById('quizProgress').style.width=(quizIdx/QUIZ.length*100)+'%';
+  if(quizIdx>=QUIZ.length){
+    const msg=quizScore===5?'🌌 Galactic Genius! You know your galaxy.':quizScore>=3?'⭐ Great work — almost there!':'🌠 Keep exploring and try again!';
+    body.innerHTML=`<div class="text-center py-4"><p class="font-display text-5xl gold-text font-black">${quizScore} / ${QUIZ.length}</p><p class="mt-3 text-white/70">${msg}</p>
+      <div class="flex gap-2 justify-center mt-6"><button onclick="openQuiz()" class="btn-gold rounded-full px-6 py-3 text-xs font-grotesk">Play Again</button><button onclick="closeQuiz()" class="btn-ghost rounded-full px-6 py-3 text-xs font-grotesk">Keep Exploring</button></div></div>`;
+    document.getElementById('quizProgress').style.width='100%'; return;
+  }
+  const q=QUIZ[quizIdx]; quizAnswered=false;
+  body.innerHTML=`<p class="text-[11px] font-grotesk text-white/45">QUESTION ${quizIdx+1} OF ${QUIZ.length} · SCORE ${quizScore}</p>
+    <p class="font-grotesk font-semibold text-lg mt-2 leading-snug">${q.q}</p>
+    <div class="flex flex-col gap-2 mt-4">${q.opts.map((o,i)=>`<button class="quiz-opt text-left border border-white/10 rounded-xl px-4 py-3 text-sm" onclick="answerQuiz(${i},this)"><span class="text-[#e8c07a] font-grotesk mr-2">${'ABCD'[i]}.</span>${o}</button>`).join('')}</div>
+    <div id="quizWhy" class="hidden mt-4 glass-light rounded-xl p-3.5 text-xs text-white/70 leading-relaxed"></div>
+    <button id="quizNext" class="hidden btn-gold w-full rounded-xl py-3 text-xs font-grotesk mt-4" onclick="nextQuiz()">${quizIdx===QUIZ.length-1?'See Results':'Next Question →'}</button>`;
+}
+function answerQuiz(i, el){
+  if(quizAnswered) return; quizAnswered=true;
+  const q=QUIZ[quizIdx], btns=el.parentElement.children;
+  btns[q.a].classList.add('correct');
+  if(i===q.a) quizScore++; else el.classList.add('wrong');
+  const why=document.getElementById('quizWhy'); why.textContent='💡 '+q.why; why.classList.remove('hidden');
+  document.getElementById('quizNext').classList.remove('hidden');
+}
+function nextQuiz(){ quizIdx++; renderQuiz(); }
+window.openQuiz=openQuiz; window.closeQuiz=closeQuiz; window.answerQuiz=answerQuiz; window.nextQuiz=nextQuiz;
+window.setView=setView; window.toggleOpt=toggleOpt; window.tourNext=tourNext; window.tourPrev=tourPrev; window.closeInfo=closeInfo;
+
+/* ============ INTRO ============ */
+window.startExploration=function(withTour=false){
+  document.getElementById('intro').style.display='none';
+  if(withTour) goTour(0); else showInfo('overview');
+};
+
+/* ============ ANIMATION LOOP ============ */
+const clock=new THREE.Clock();
+let frames=0, fpsTime=performance.now(), orbitProgress=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  updateFly();
+  if(state.rotate && !state.flying) galaxyGroup.rotation.y += dt*0.02*state.speed;
+  bhGroup.userData.ring.rotation.z += dt*1.2*state.speed;
+  bhGroup.userData.disk.rotation.z -= dt*0.6*state.speed;
+  const pulse=1+Math.sin(t*2.2)*0.12;
+  sunGroup.userData.glow.scale.set(4.5*pulse,4.5*pulse,1);
+  // Solar system
+  if(solarGroup.visible){
+    planetMeshes.forEach(m=>{
+      m.userData.angle += dt*0.25*m.userData.planet.speed*state.speed;
+      m.position.set(Math.cos(m.userData.angle)*m.userData.planet.dist, 0, Math.sin(m.userData.angle)*m.userData.planet.dist);
+    });
+    solarGroup.rotation.y += dt*0.05*state.speed;
+  }
+  // Galactic year progress (visual)
+  orbitProgress=(orbitProgress+dt*0.002*state.speed)%1;
+  const of=document.getElementById('orbitFill'); if(of){ of.style.width=(orbitProgress*100)+'%'; document.getElementById('orbitText').textContent='Orbit progress: '+(orbitProgress*100).toFixed(1)+'% · '+(orbitProgress*230).toFixed(0)+'M years'; }
+  controls.update();
+  updateLabels();
+  // HUD
+  const dist=camera.position.distanceTo(controls.target);
+  document.getElementById('hudDist').textContent=(dist*2000).toLocaleString()+' ly';
+  frames++; const now=performance.now();
+  if(now-fpsTime>1000){ document.getElementById('hudFps').textContent=frames+' FPS'; frames=0; fpsTime=now; }
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize', ()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+addEventListener('keydown', e=>{
+  const views=['top','side','oblique','center','sun'];
+  const n=parseInt(e.key); if(n>=1&&n<=5) setView(views[n-1]);
+  if(e.key==='Escape'){ closeInfo(); closeQuiz(); }
+});
+
+/* Loader sequence */
+const loadSteps=['Seeding 130,000 stars…','Winding spiral arms…','Lighting the core…','Placing the Sun…','Ready'];
+let li=0;
+const loadInt=setInterval(()=>{
+  li++; document.getElementById('loadFill').style.width=Math.min(100,15+li*28)+'%';
+  document.getElementById('loadText').textContent=loadSteps[Math.min(li,loadSteps.length-1)];
+  if(li>=4){ clearInterval(loadInt); setTimeout(()=>{ document.getElementById('loader').style.opacity=0; setTimeout(()=>document.getElementById('loader').remove(),500); },350); }
+},420);
+})();
+</script>
+</body>
+</html>
