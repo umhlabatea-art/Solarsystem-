@@ -4,9 +4,16 @@ An interactive educational website that recreates the 3D solar-system simulation
 
 > The Solar System is the gravitationally bound system of the Sun and the masses that orbit it, most prominently its eight planets, of which Earth is one. This project recreates that simulation in 3D — then zooms out to the galaxy that contains it.
 
+## Two experiences in this repo
+
+| File | What it is |
+|---|---|
+| `index.html` | **Milky Way Explorer** — fly through our galaxy (Sagittarius A*, spiral arms, the Sun's 230M-year orbit) |
+| `game.html` | **Solstice Odyssey** — a full edutainment game: explore all 9 worlds, 27 quiz questions, 32 stardust, a 60s asteroid run, and a December Solstice Lab — rendered in up to 4K |
+
 ## How to run it (pick one)
 
-**Option A — Just double-click `index.html`** (works in Chrome/Edge/Firefox; needs internet for the 3D engine CDN).
+**Option A — Just double-click the file** (`index.html` or `game.html`) (works in Chrome/Edge/Firefox; needs internet for the 3D engine CDN).
 
 **Option B — Local server** (recommended):
 ```bash
